@@ -51,7 +51,6 @@ sentry_sdk.init(
     environment=os.environ.get("SENTRY_ENVIRONMENT", "production"),
     release=os.environ.get("SENTRY_RELEASE"),
     traces_sample_rate=0.1,  # sample performance traces; error events are never sampled away
-    enable_logs=False,       # don't forward INFO logs to Sentry (noise/volume)
     send_default_pii=True,
     before_breadcrumb=_sentry_redact_breadcrumb,
     before_send_transaction=_sentry_filter_health_check,
