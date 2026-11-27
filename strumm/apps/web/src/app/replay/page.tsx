@@ -11,7 +11,8 @@ import SongArtwork from "web/components/SongArtwork";
 import { ARTWORK_QUALITY_MEDIUM } from "web/lib/media";
 import SoundDNAChart from "web/components/SoundDNAChart";
 import JsonLdList from "web/components/JsonLdList";
-import { Loader2, Music, Sparkles, Trophy, Compass, User, Play, Clock, Globe } from "lucide-react";
+import { Loader2, Music, Sparkles, Trophy, Compass, User, Play, Clock, Globe, Share2 } from "lucide-react";
+import ReplayShareModal from "web/components/ReplayShareModal";
 import { motion } from "framer-motion";
 
 interface ReplayData {
@@ -64,6 +65,7 @@ export default function ReplayPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [recalculating, setRecalculating] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   const [globalLeaders, setGlobalLeaders] = useState<Array<{ displayName: string; avatar: string | null; totalMinutes: number }>>([]);
   const currentVideoId = usePlayerStore((s) => s.currentSong?.videoId ?? null);
   const canonicalTotalMinutes = useMemo(() => {
@@ -239,23 +241,32 @@ export default function ReplayPage() {
             An evolutionary analysis of your listening habits, mood fluctuations, and acoustic preference compiled in real-time.
           </p>
         </div>
-        <button
-          onClick={handleRecalculateLive}
-          disabled={recalculating}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 border border-primary/30 hover:border-primary/50 text-primary text-xs uppercase tracking-widest font-semibold rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed h-9 w-full sm:w-auto shadow-[0_0_15px_rgba(var(--color-primary),0.05)]"
-        >
-          {recalculating ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Recalculating...</span>
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Recalculate Live</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            onClick={() => setShowShare(true)}
+            className="flex items-center justify-center gap-2 px-4 py-2 bg-surface-elevated/60 hover:bg-surface-elevated border border-border/60 hover:border-primary/40 text-text text-xs uppercase tracking-widest font-semibold rounded-lg transition-all duration-300 h-9 flex-1 sm:flex-none"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Share Replay</span>
+          </button>
+          <button
+            onClick={handleRecalculateLive}
+            disabled={recalculating}
+            className="flex items-center justify-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 border border-primary/30 hover:border-primary/50 text-primary text-xs uppercase tracking-widest font-semibold rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed h-9 flex-1 sm:flex-none shadow-[0_0_15px_rgba(var(--color-primary),0.05)]"
+          >
+            {recalculating ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Recalculating...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Recalculate Live</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Global Leaderboard — Top 3 Listening Minutes */}
@@ -504,6 +515,8 @@ export default function ReplayPage() {
           ))}
         </motion.div>
       </div>
+
+      <ReplayShareModal open={showShare} onClose={() => setShowShare(false)} />
     </div>
   );
 }

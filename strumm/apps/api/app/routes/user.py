@@ -1464,6 +1464,92 @@ async def get_replay(current_user: dict = Depends(get_current_user)):
         logger.error(f"Error generating Strumm Replay: {str(e)}")
         return {"success": False, "error": "An internal error occurred."}
 
+
+@router.get("/replay/stats")
+async def get_replay_stats(
+    period: str = Query("all", description="Time period: 7d, 30d, 90d, 1y, all"),
+    current_user: dict = Depends(get_current_user),
+):
+    """Get filtered replay statistics for social sharing."""
+    try:
+        database = db.get_db()
+        user_id = current_user["id"]
+        possible_ids = [user_id, parse_object_id(user_id)]
+
+        now = datetime.utcnow()
+        date_filter = {}
+        period_labels = {"7d": "Last 7 Days", "30d": "Last 30 Days", "90d": "Last 90 Days", "1y": "This Year", "all": "All Time"}
+        if period == "7d":
+            date_filter = {"playedAt": {"$gte": now - timedelta(days=7)}}
+        elif period == "30d":
+            date_filter = {"playedAt": {"$gte": now - timedelta(days=30)}}
+        elif period == "90d":
+            date_filter = {"playedAt": {"$gte": now - timedelta(days=90)}}
+        elif period == "1y":
+            date_filter = {"playedAt": {"$gte": now - timedelta(days=365)}}
+
+        histories = await database[db.PLAYBACK_HISTORIES].find(
+            {"userId": {"$in": possible_ids}, **date_filter},
+            {"song": 1, "listenDuration": 1, "playedAt": 1, "_id": 0}
+        ).sort("playedAt", -1).to_list(length=5000)
+
+        if not histories:
+            return {
+                "success": True,
+                "data": {
+                    "period": period,
+                    "periodLabel": period_labels.get(period, "All Time"),
+                    "totalMinutes": 0,
+                    "totalListeningTime": 0,
+                    "topSongs": [],
+                    "topArtists": [],
+                    "topGenres": [],
+                    "discoveryScore": 0,
+                    "personality": "New Listener",
+                    "trackCount": 0,
+                    "uniqueArtists": 0,
+                    "generatedAt": now.isoformat(),
+                },
+            }
+
+        stats = compute_user_stats(histories, current_user.get("statistics"))
+        personality = get_music_personality(histories, stats["soundDNA"])
+        discovery_score = round(stats["soundDNA"]["discovery"] * 10)
+
+        genres = {}
+        for h in histories:
+            title = str(h.get("song", {}).get("title", "")).lower()
+            artist = str(h.get("song", {}).get("artist", "")).lower()
+            genre = classify_genre(artist, title)
+            genres[genre] = genres.get(genre, 0) + 1
+        sorted_genres = sorted(genres.items(), key=lambda x: x[1], reverse=True)[:3]
+        top_genres = [g[0] for g in sorted_genres] if sorted_genres else ["Pop & Indie"]
+
+        unique_artists = {h.get("song", {}).get("artist", "") for h in histories if h.get("song", {}).get("artist", "")}
+
+        return {
+            "success": True,
+            "data": {
+                "period": period,
+                "periodLabel": period_labels.get(period, "All Time"),
+                "totalMinutes": stats["totalMinutes"],
+                "totalListeningTime": stats["totalListeningTime"],
+                "topSongs": stats["topSongs"][:5],
+                "topArtists": stats["topArtists"][:5],
+                "topGenres": top_genres,
+                "discoveryScore": discovery_score,
+                "personality": personality,
+                "soundDNA": stats["soundDNA"],
+                "trackCount": len(histories),
+                "uniqueArtists": len(unique_artists),
+                "generatedAt": now.isoformat(),
+            },
+        }
+    except Exception as e:
+        logger.error(f"Error generating replay stats: {str(e)}")
+        return {"success": False, "error": "An internal error occurred."}
+
+
 @router.get("/users/{user_id}/taste-match")
 async def get_taste_match(user_id: str, current_user: dict = Depends(get_current_user)):
     try:
