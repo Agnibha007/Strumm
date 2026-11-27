@@ -625,8 +625,7 @@ async def hokas_media_guard(request: Request, call_next):
     if HOKAS_PROFILE:
         path = request.url.path
         disabled_media_route = (
-            path == "/downloads/song"
-            or path.startswith(("/resolve/", "/play/"))
+            path.startswith(("/resolve/", "/play/"))
             or path in {"/audio-proxy", "/podcast-audio"}
             or path.startswith("/yt/streams/")
             or (path.startswith("/audius/tracks/") and path.endswith("/stream"))

@@ -299,6 +299,7 @@ export const usePlayerStore = create<PlayerState>()(
 
       next: () => {
         const { queue, currentIndex, repeatMode, isShuffle, currentSong, shufflePlayedIds } = get();
+        if (queue.length === 0) return;
 
         // Mark current song as played in shuffle history
         let updatedPlayedIds = shufflePlayedIds;
@@ -314,11 +315,30 @@ export const usePlayerStore = create<PlayerState>()(
         // DIFFERENT random track and cut the crossfade off mid-blend.
         const committed = get().pendingNextIndex;
         set({ pendingNextIndex: null });
-        const nextIdx =
-          committed !== null && committed >= 0 && committed < queue.length
-            ? committed
-            : resolveNextTrackIndex(queue, currentIndex, repeatMode, isShuffle, false, updatedPlayedIds);
-        if (nextIdx === null || nextIdx < 0 || nextIdx >= queue.length || nextIdx === currentIndex) return;
+        let nextIdx: number | null;
+        if (committed !== null && committed >= 0 && committed < queue.length) {
+          nextIdx = committed;
+        } else {
+          nextIdx = resolveNextTrackIndex(
+            queue,
+            currentIndex,
+            repeatMode,
+            isShuffle,
+            false,
+            updatedPlayedIds,
+          );
+        }
+        if (nextIdx === null || nextIdx < 0 || nextIdx >= queue.length) return;
+        // Never stay on the same track — if shuffle resolution lands on
+        // currentIndex (e.g. all shuffle songs played), wrap around.
+        // Non-shuffle resolution returning currentIndex means "stay" (last
+        // track with repeat off) — honour that.
+        if (nextIdx === currentIndex && isShuffle && queue.length > 1) {
+          const wrapped = (currentIndex + 1) % queue.length;
+          playTrackAtIndex(queue, wrapped, set, get);
+          return;
+        }
+        if (nextIdx === currentIndex) return;
         playTrackAtIndex(queue, nextIdx, set, get);
       },
 

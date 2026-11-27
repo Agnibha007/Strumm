@@ -101,15 +101,17 @@ export default function DownloadsPage() {
 
   const filteredDownloads = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return downloads;
-    return downloads.filter((record) =>
-      [
+    return downloads.filter((record) => {
+      // Music downloads have been removed — only podcast downloads remain
+      if (isSongRecord(record)) return false;
+      if (!query) return true;
+      return [
         record.title,
         record.showTitle,
         record.collectionName,
         record.sourcePlaylistName,
-      ].some((value) => value?.toLowerCase().includes(query)),
-    );
+      ].some((value) => value?.toLowerCase().includes(query));
+    });
   }, [downloads, search]);
 
   const groups = useMemo<DownloadGroup[]>(() => {
@@ -274,7 +276,7 @@ export default function DownloadsPage() {
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">Your device library</p>
             <h1 className="font-editorial text-4xl font-bold tracking-tight text-text md:text-5xl">Downloads</h1>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-              Songs and podcast episodes saved for offline listening stay on this browser and device. Only download content you own or have permission to save.
+              Podcast episodes saved for offline listening stay on this browser and device.
             </p>
           </div>
         </div>
@@ -293,7 +295,7 @@ export default function DownloadsPage() {
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Download size</p>
           <p className="mt-2 text-2xl font-bold text-text">{formatDownloadSize(totalSize)}</p>
           <p className="mt-1 text-[10px] text-muted">
-            {songCount} song{songCount === 1 ? "" : "s"} · {podcastCount} podcast episode{podcastCount === 1 ? "" : "s"}{playlistCount ? " · " + playlistCount + " playlist item" + (playlistCount === 1 ? "" : "s") : ""}
+            {podcastCount} podcast episode{podcastCount === 1 ? "" : "s"}{playlistCount ? " · " + playlistCount + " playlist item" + (playlistCount === 1 ? "" : "s") : ""}
           </p>
         </div>
         <div className="rounded-xl border border-border/60 bg-surface/40 p-4">
@@ -310,7 +312,7 @@ export default function DownloadsPage() {
       {!online && (
         <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-text">
           <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          <p className="leading-relaxed">You&apos;re offline. Saved songs and episodes can play now; other tracks need an internet connection.</p>
+          <p className="leading-relaxed">You&apos;re offline. Saved episodes can play now; other tracks need an internet connection.</p>
         </div>
       )}
 

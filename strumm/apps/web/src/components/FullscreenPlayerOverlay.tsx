@@ -39,7 +39,6 @@ import SongArtwork from "web/components/SongArtwork";
 import { ARTWORK_QUALITY_FULL, ARTWORK_QUALITY_LOW, ARTWORK_QUALITY_THUMBNAIL } from "web/lib/media";
 import { useRouter } from "next/navigation";
 import AddToPlaylistMenu from "web/components/AddToPlaylistMenu";
-import SongDownloadAction from "web/components/SongDownloadAction";
 
 
 interface FullscreenPlayerOverlayProps {
@@ -617,14 +616,6 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                 {copied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
               </button>
 
-              {!isPodcast && currentSong && (
-                <SongDownloadAction
-                  song={currentSong}
-                  variant="icon"
-                  className="h-10 w-10 rounded-xl border border-border/40 bg-surface-elevated/30 text-muted hover:text-text hover:bg-surface-elevated/50 p-0"
-                />
-              )}
-
               <AddToPlaylistMenu song={currentSong} className="!p-0 !bg-transparent hover:!bg-transparent hover:scale-105" />
 
               {!isPodcast && (
@@ -704,7 +695,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                   <span className="text-xs tracking-wider uppercase font-semibold text-muted">Lyrics Curation</span>
                 </div>
                 {lyrics && (
-                  <span className="text-[10px] text-muted/60 tracking-wide font-medium">Click line to jump</span>
+                  <span className="text-[10px] text-muted/50 tracking-wide font-medium">Click line to jump</span>
                 )}
               </div>
 
@@ -731,8 +722,8 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                         }}
                         className={`transition-all duration-300 py-1.5 cursor-pointer leading-relaxed text-lg md:text-xl lg:text-2xl font-editorial font-bold whitespace-normal wrap-anywhere break-words w-full max-w-full ${
                           isActive 
-                            ? "text-primary text-glow scale-105 py-2.5" 
-                            : "text-muted/30 hover:text-muted/70 hover:scale-[1.01]"
+                            ? "text-text scale-105 py-2.5" 
+                            : "text-muted/40 hover:text-muted/60 hover:scale-[1.01]"
                         }`}
                       >
                         {line.text}
@@ -740,7 +731,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                     );
                   })
                 ) : (
-                  <div className="whitespace-pre-line break-words wrap-anywhere py-8 text-muted/80 leading-relaxed font-editorial text-center italic text-base md:text-lg">
+                  <div className="whitespace-pre-line break-words wrap-anywhere py-8 text-text/90 leading-relaxed font-editorial text-center italic text-base md:text-lg">
                     {plainLyrics}
                   </div>
                 )}

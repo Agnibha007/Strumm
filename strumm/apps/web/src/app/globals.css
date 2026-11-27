@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@import url("https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap");
+
 :root {
   /* Obsidian Theme (Default) — amplified contrast */
   --background: #050505;
@@ -9,11 +11,13 @@
   --primary-hover: #FF7A1A;
   --accent: #FFD166;
   --text: #FFFFFF;
+  --text-on-primary: #000000;
   --muted: #9A9AA2;
   --border: #2A2A2A;
   --glow: rgba(255, 77, 0, 0.28);
 }
 
+/* ── Black Cherry (merged with Rose Garden) ── */
 [data-theme="Black Cherry"] {
   --background: #080203;
   --surface: #14090B;
@@ -22,50 +26,58 @@
   --primary-hover: #FF5C7A;
   --accent: #FFE066;
   --text: #FFF5F7;
+  --text-on-primary: #000000;
   --muted: #C08A92;
   --border: #3D1A22;
   --glow: rgba(255, 45, 85, 0.25);
 }
 
+/* ── Vinyl Classic (merged with Studio Warmth) ── */
 [data-theme="Vinyl Classic"] {
   --background: #070605;
   --surface: #181310;
   --surface-elevated: #241D18;
-  --primary: #FF9F1C;
-  --primary-hover: #FFBF47;
+  --primary: #FFB347;
+  --primary-hover: #FFC97A;
   --accent: #E0C097;
   --text: #FFF8F0;
-  --muted: #A69482;
+  --text-on-primary: #000000;
+  --muted: #C8A889;
   --border: #3A3027;
-  --glow: rgba(255, 159, 28, 0.22);
+  --glow: rgba(255, 179, 71, 0.22);
 }
 
+/* ── Ocean Drive (merged with Glacial Blue, Night Drive) ── */
 [data-theme="Ocean Drive"] {
   --background: #02060C;
   --surface: #071322;
-  --surface-elevated: #0C1E33;
-  --primary: #00E5FF;
-  --primary-hover: #5CF2FF;
+  --surface-elevated: #0F1A2B;
+  --primary: #38BDF8;
+  --primary-hover: #7DD3FC;
   --accent: #FF2E93;
-  --text: #F2FAFF;
-  --muted: #7FB3D5;
-  --border: #163555;
-  --glow: rgba(0, 229, 255, 0.22);
+  --text: #F0F9FF;
+  --text-on-primary: #000000;
+  --muted: #93C5FD;
+  --border: #223044;
+  --glow: rgba(56, 189, 248, 0.22);
 }
 
+/* ── Monochrome ── */
 [data-theme="Monochrome"] {
   --background: #000000;
   --surface: #0E0E10;
   --surface-elevated: #18181B;
-  --primary: #FFFFFF;
-  --primary-hover: #E4E4E7;
-  --accent: #A1A1AA;
+  --primary: #A1A1AA;
+  --primary-hover: #D4D4D8;
+  --accent: #E4E4E7;
   --text: #FFFFFF;
-  --muted: #A1A1AA;
+  --text-on-primary: #000000;
+  --muted: #71717A;
   --border: #3F3F46;
   --glow: rgba(255, 255, 255, 0.18);
 }
 
+/* ── Aurora (merged with Mint Chill) ── */
 [data-theme="Aurora"] {
   --background: #010806;
   --surface: #061711;
@@ -74,37 +86,13 @@
   --primary-hover: #34F5A8;
   --accent: #7C83FF;
   --text: #EFFFF8;
+  --text-on-primary: #000000;
   --muted: #7EE7C4;
   --border: #145741;
   --glow: rgba(0, 208, 132, 0.22);
 }
 
-[data-theme="Sunset Blvd"] {
-  --background: #09040F;
-  --surface: #160C22;
-  --surface-elevated: #241437;
-  --primary: #FFB000;
-  --primary-hover: #FFD000;
-  --accent: #FF4FD8;
-  --text: #FFF7E8;
-  --muted: #F59E0B;
-  --border: #43245E;
-  --glow: rgba(255, 176, 0, 0.22);
-}
-
-[data-theme="Rose Garden"] {
-  --background: #0C0408;
-  --surface: #190C13;
-  --surface-elevated: #271420;
-  --primary: #FF4FA3;
-  --primary-hover: #FF7ABF;
-  --accent: #FF6B81;
-  --text: #FFF0F5;
-  --muted: #FF9FBA;
-  --border: #4A1E36;
-  --glow: rgba(255, 79, 163, 0.22);
-}
-
+/* ── Cyberpunk ── */
 [data-theme="Cyberpunk"] {
   --background: #000000;
   --surface: #09090B;
@@ -113,11 +101,28 @@
   --primary-hover: #FFFF66;
   --accent: #00F0FF;
   --text: #FFFFFF;
+  --text-on-primary: #000000;
   --muted: #A1A1AA;
   --border: #2F2F3A;
   --glow: rgba(250, 255, 0, 0.22);
 }
 
+/* ── Sunset Blvd ── */
+[data-theme="Sunset Blvd"] {
+  --background: #09040F;
+  --surface: #160C22;
+  --surface-elevated: #241437;
+  --primary: #FFB000;
+  --primary-hover: #FFD000;
+  --accent: #FF4FD8;
+  --text: #FFF7E8;
+  --text-on-primary: #000000;
+  --muted: #F59E0B;
+  --border: #43245E;
+  --glow: rgba(255, 176, 0, 0.22);
+}
+
+/* ── Sage Forest ── */
 [data-theme="Sage Forest"] {
   --background: #060907;
   --surface: #0F1511;
@@ -126,11 +131,13 @@
   --primary-hover: #C6F6D5;
   --accent: #E2E8F0;
   --text: #F0FFF4;
+  --text-on-primary: #000000;
   --muted: #A7C4B5;
   --border: #2D3B32;
   --glow: rgba(154, 230, 180, 0.18);
 }
 
+/* ── Midnight Amethyst ── */
 [data-theme="Midnight Amethyst"] {
   --background: #040208;
   --surface: #0E0918;
@@ -139,63 +146,13 @@
   --primary-hover: #C084FC;
   --accent: #FDE047;
   --text: #FAF5FF;
+  --text-on-primary: #000000;
   --muted: #C4B5FD;
   --border: #352A52;
   --glow: rgba(168, 85, 247, 0.24);
 }
 
-[data-theme="Glacial Blue"] {
-  --background: #03060A;
-  --surface: #0A111A;
-  --surface-elevated: #121C2B;
-  --primary: #38BDF8;
-  --primary-hover: #7DD3FC;
-  --accent: #FB7185;
-  --text: #F0F9FF;
-  --muted: #93C5FD;
-  --border: #223044;
-  --glow: rgba(56, 189, 248, 0.22);
-}
-
-[data-theme="Night Drive"] {
-  --background: #02040A;
-  --surface: #08101C;
-  --surface-elevated: #0F1A2B;
-  --primary: #5B8CFF;
-  --primary-hover: #82A8FF;
-  --accent: #C084FC;
-  --text: #EDF2FF;
-  --muted: #9AB0D8;
-  --border: #1A2A44;
-  --glow: rgba(91, 140, 255, 0.24);
-}
-
-[data-theme="Studio Warmth"] {
-  --background: #0A0705;
-  --surface: #17110C;
-  --surface-elevated: #241B13;
-  --primary: #FFB347;
-  --primary-hover: #FFC97A;
-  --accent: #FF7A59;
-  --text: #FFF6EC;
-  --muted: #C8A889;
-  --border: #3A2C1F;
-  --glow: rgba(255, 179, 71, 0.22);
-}
-
-[data-theme="Mint Chill"] {
-  --background: #030807;
-  --surface: #081412;
-  --surface-elevated: #0E201C;
-  --primary: #2DD4BF;
-  --primary-hover: #5EEAD4;
-  --accent: #A7F3D0;
-  --text: #ECFEFF;
-  --muted: #8FD7CC;
-  --border: #1B3A33;
-  --glow: rgba(45, 212, 191, 0.22);
-}
-
+/* ── Custom ── */
 [data-theme="Custom"] {
   --background: rgba(8, 10, 16, 0.9);
   --surface: rgba(18, 22, 32, 0.7);
@@ -204,6 +161,7 @@
   --primary-hover: var(--custom-primary-hover, #8FA9FF);
   --accent: var(--custom-accent, #FF6C8C);
   --text: var(--custom-text, #F5F7FF);
+  --text-on-primary: var(--custom-text-on-primary, #000000);
   --muted: rgba(157, 168, 195, 0.9);
   --border: rgba(120, 135, 170, 0.24);
   --glow: color-mix(in srgb, var(--custom-primary, #6C8CFF) 28%, transparent);
@@ -221,12 +179,13 @@ html[data-theme="Custom"] {
   --color-primary-hover: var(--primary-hover);
   --color-accent: var(--accent);
   --color-text: var(--text);
+  --color-text-on-primary: var(--text-on-primary);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-glow: var(--glow);
-  
-  --font-sans: "Avenir Next", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Clash Display", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
 
 /* Micro-Animations toggle — hard kill for all CSS-driven motion */
@@ -259,7 +218,7 @@ a, button, [role="button"], input, textarea, select, .transition {
 body {
   background-color: var(--background);
   color: var(--text);
-  font-family: "Avenir Next", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-family: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
   background-image:
@@ -271,7 +230,7 @@ body {
 
 /* Typography styles — bold & expressive */
 h1, h2, h3, h4, .font-editorial {
-  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-family: "Clash Display", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   letter-spacing: -0.03em;
   font-weight: 800;
 }
@@ -443,3 +402,27 @@ h2, h3 { line-height: 1.05; }
 .podcast-description a:hover { opacity: 0.8; }
 .podcast-description p { margin-bottom: 0.75rem; }
 .podcast-description p:last-child { margin-bottom: 0; }
+
+/* ── Lyrics contrast fix for monochrome and all themes ── */
+/* Active lyric line uses text-on-primary on primary bg for maximum contrast */
+.lyric-line-active {
+  color: var(--text-on-primary);
+  text-shadow: none;
+}
+
+/* Inactive lyrics should be readable but muted */
+.lyric-line-inactive {
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+/* Plain lyrics (non-synced) — ensure readable on all themes */
+.plain-lyrics {
+  color: var(--text);
+  opacity: 0.9;
+}
+
+/* Ensure text-on-primary is used on primary-colored buttons */
+.btn-primary-text {
+  color: var(--text-on-primary);
+}

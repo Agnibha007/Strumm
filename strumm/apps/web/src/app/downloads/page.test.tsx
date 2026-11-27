@@ -12,9 +12,7 @@ const downloads = vi.hoisted(() => ({
   authFetch: vi.fn(),
   apiUrl: (path: string) => path,
   removePodcastDownload: vi.fn(),
-  removeSongDownload: vi.fn(),
   preparePodcastDownloadPlayback: vi.fn(),
-  prepareSongDownloadPlayback: vi.fn(),
   formatDownloadSize: (size: number) => (size < 1024 ? `${size} B` : `${(size / 1024).toFixed(1)} KB`),
 }));
 
@@ -32,9 +30,7 @@ vi.mock("web/lib/podcast-downloads", () => ({
   formatDownloadSize: downloads.formatDownloadSize,
   listAllDownloads: downloads.listAllDownloads,
   removePodcastDownload: downloads.removePodcastDownload,
-  removeSongDownload: downloads.removeSongDownload,
   preparePodcastDownloadPlayback: downloads.preparePodcastDownloadPlayback,
-  prepareSongDownloadPlayback: downloads.prepareSongDownloadPlayback,
 }));
 
 vi.mock("web/lib/auth-client", () => ({ authFetch: downloads.authFetch }));
@@ -113,16 +109,16 @@ describe("downloads page", () => {
     await waitFor(() => expect(downloads.listAllDownloads).toHaveBeenCalledTimes(2));
   });
 
-  it("shows saved songs and podcasts and plays saved podcast episodes", async () => {
+  it("shows saved podcasts and plays saved podcast episodes", async () => {
     downloads.listAllDownloads.mockResolvedValue([songRecord, podcastRecord]);
     downloads.preparePodcastDownloadPlayback.mockReturnValue("blob:prepared-url");
-    downloads.prepareSongDownloadPlayback.mockReturnValue("blob:song-url");
     playHostAudioUrl.mockResolvedValue(undefined);
 
     render(<DownloadsPage />);
 
     expect(await screen.findByText("Saved Episode")).toBeTruthy();
-    expect(await screen.findByText("Saved Track")).toBeTruthy();
+    // Song downloads are removed — only podcast records appear
+    expect(screen.queryByText("Saved Track")).toBeNull();
     // Groups are sorted by name: "Example Podcast" comes before "Songs"
     fireEvent.click(screen.getAllByRole("button", { name: "Play" })[0]);
 
