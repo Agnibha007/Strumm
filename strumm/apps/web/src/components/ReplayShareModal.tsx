@@ -87,6 +87,8 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState<"png" | "copy" | "share" | null>(null);
   const [exported, setExported] = useState<"png" | "copy" | "share" | null>(null);
+  const [cachedPng, setCachedPng] = useState<string | null>(null);
+  const [pngReady, setPngReady] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const previewWrapRef = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState(0.333333);
@@ -153,7 +155,6 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
 
   const exportPng = useCallback(async (): Promise<string | null> => {
     if (!cardRef.current) return null;
-    // Wait a tick for fonts/images
     await new Promise((r) => setTimeout(r, 100));
     return toPng(cardRef.current, {
       cacheBust: true,
@@ -164,10 +165,39 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
     });
   }, []);
 
+  const displayName = user?.displayName || user?.username || "Strumm Listener";
+
+  // Pre-generate PNG for instant share/download/copy (preserves user gesture)
+  useEffect(() => {
+    if (!open || loading) {
+      setPngReady(false);
+      return;
+    }
+    let cancelled = false;
+    setPngReady(false);
+    const t = setTimeout(async () => {
+      try {
+        const url = await exportPng();
+        if (!cancelled && url) {
+          setCachedPng(url);
+          setPngReady(true);
+        }
+      } catch {
+        if (!cancelled) setPngReady(false);
+      }
+    }, 250);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [open, loading, period, selectedThemeId, stats, displayName, exportPng]);
+
+  const getPng = useCallback(async (): Promise<string | null> => {
+    if (cachedPng) return cachedPng;
+    return exportPng();
+  }, [cachedPng, exportPng]);
+
   const handleDownload = useCallback(async () => {
     setExporting("png");
     try {
-      const dataUrl = await exportPng();
+      const dataUrl = await getPng();
       if (!dataUrl) return;
       const a = document.createElement("a");
       a.href = dataUrl;
@@ -177,39 +207,48 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
     } finally {
       setExporting(null);
     }
-  }, [exportPng, period]);
+  }, [getPng, period]);
 
   const handleCopy = useCallback(async () => {
     setExporting("copy");
     try {
-      const dataUrl = await exportPng();
-      if (!dataUrl) return;
-      const res = await fetch(dataUrl);
-      const blob = await res.blob();
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+        await handleDownload();
+        return;
+      }
+      const blobPromise = getPng().then(async (dataUrl) => {
+        if (!dataUrl) throw new Error("Failed to render image");
+        const res = await fetch(dataUrl);
+        return res.blob();
+      });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blobPromise })]);
       setExported("copy");
     } catch {
-      // fallback: download
-      await handleDownload();
+      try { await handleDownload(); } catch { /* ignore */ }
     } finally {
       setExporting(null);
     }
-  }, [exportPng, handleDownload]);
+  }, [getPng, handleDownload]);
 
   const handleShare = useCallback(async () => {
     setExporting("share");
     try {
-      const dataUrl = await exportPng();
+      const dataUrl = await getPng();
       if (!dataUrl) return;
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       const file = new File([blob], `strumm-replay-${period}.png`, { type: "image/png" });
+      const shareData = {
+        files: [file],
+        title: "My Strumm Replay",
+        text: `Check yours at strumm.me`,
+      };
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: "My Strumm Replay",
-          text: `My ${stats?.periodLabel || "Strumm"} listening stats on Strumm!`,
-        });
+        await navigator.share(shareData);
+        setExported("share");
+      } else if (navigator.share) {
+        // Some browsers support share without files
+        await navigator.share({ title: "My Strumm Replay", text: "Check yours at strumm.me", url: "https://strumm.me" });
         setExported("share");
       } else {
         await handleDownload();
@@ -219,11 +258,11 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
     } finally {
       setExporting(null);
     }
-  }, [exportPng, period, stats?.periodLabel, handleDownload]);
+  }, [getPng, period, handleDownload]);
 
   if (!open) return null;
 
-  const displayName = user?.displayName || user?.username || "Strumm Listener";
+
   const topSongs = (stats?.topSongs || []).slice(0, 5);
   const topArtists = (stats?.topArtists || []).slice(0, 4);
   const maxPlays = Math.max(1, ...topSongs.map((s) => s.plays || 0));
@@ -322,20 +361,20 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
               <div className="space-y-2">
                 <label className="text-[11px] uppercase tracking-widest font-semibold text-muted">Export</label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <button onClick={handleDownload} disabled={!!exporting || loading} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-black font-semibold text-sm hover:opacity-90 transition disabled:opacity-50">
+                  <button onClick={handleDownload} disabled={!!exporting || loading || !pngReady} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-black font-semibold text-sm hover:opacity-90 transition disabled:opacity-50">
                     {exporting === "png" ? <Loader2 className="w-4 h-4 animate-spin" /> : exported === "png" ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
-                    {exported === "png" ? "Downloaded" : "Download PNG"}
+                    {exported === "png" ? "Downloaded" : !pngReady ? "Preparing..." : "Download PNG"}
                   </button>
-                  <button onClick={handleCopy} disabled={!!exporting || loading} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
+                  <button onClick={handleCopy} disabled={!!exporting || loading || !pngReady} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
                     {exporting === "copy" ? <Loader2 className="w-4 h-4 animate-spin" /> : exported === "copy" ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    {exported === "copy" ? "Copied" : "Copy Image"}
+                    {exported === "copy" ? "Copied" : !pngReady ? "Preparing..." : "Copy Image"}
                   </button>
-                  <button onClick={handleShare} disabled={!!exporting || loading} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
+                  <button onClick={handleShare} disabled={!!exporting || loading || !pngReady} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
                     {exporting === "share" ? <Loader2 className="w-4 h-4 animate-spin" /> : exported === "share" ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-                    Share
+                    {!pngReady ? "Preparing..." : "Share"}
                   </button>
                 </div>
-                <p className="text-[11px] text-muted">Download PNG and post to Instagram Story/Feed. Share uses your device share sheet when available.</p>
+                <p className="text-[11px] text-muted">PNG is pre-rendered for instant sharing. Share opens your device share sheet (Instagram, WhatsApp, etc. when available).</p>
               </div>
             </div>
           </div>
