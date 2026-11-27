@@ -46,15 +46,26 @@ def _sentry_redact_breadcrumb(crumb, hint):
     from app.services.log_redaction import redact_sentry_breadcrumb
     return redact_sentry_breadcrumb(crumb, hint)
 
-sentry_sdk.init(
-    dsn=os.environ.get("SENTRY_DSN"),
-    environment=os.environ.get("SENTRY_ENVIRONMENT", "production"),
-    release=os.environ.get("SENTRY_RELEASE"),
-    traces_sample_rate=0.1,  # sample performance traces; error events are never sampled away
-    send_default_pii=True,
-    before_breadcrumb=_sentry_redact_breadcrumb,
-    before_send_transaction=_sentry_filter_health_check,
-)
+_sentry_kwargs = {
+    "dsn": os.environ.get("SENTRY_DSN"),
+    "environment": os.environ.get("SENTRY_ENVIRONMENT", "production"),
+    "release": os.environ.get("SENTRY_RELEASE"),
+    "traces_sample_rate": 0.1,  # sample performance traces; error events are never sampled away
+    "send_default_pii": True,
+    "before_breadcrumb": _sentry_redact_breadcrumb,
+    "before_send_transaction": _sentry_filter_health_check,
+}
+while True:
+    try:
+        sentry_sdk.init(**_sentry_kwargs)
+        break
+    except TypeError as e:
+        msg = str(e)
+        m = re.search(r"Unknown option '([^']+)'", msg)
+        if m and m.group(1) in _sentry_kwargs:
+            _sentry_kwargs.pop(m.group(1), None)
+            continue
+        raise
 
 # Setup Logging
 # Per-request ID lives in a coroutine-local ContextVar (NOT threading.local):
