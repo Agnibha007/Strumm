@@ -87,6 +87,8 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
   const [exporting, setExporting] = useState<"png" | "copy" | "share" | null>(null);
   const [exported, setExported] = useState<"png" | "copy" | "share" | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const previewWrapRef = useRef<HTMLDivElement>(null);
+  const [previewScale, setPreviewScale] = useState(0.333333);
 
   const theme = useMemo(() => THEMES.find((t) => t.id === selectedThemeId) ?? THEMES[0], [selectedThemeId]);
 
@@ -123,6 +125,23 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
     const t = setTimeout(() => setExported(null), 2000);
     return () => clearTimeout(t);
   }, [exported]);
+
+  useEffect(() => {
+    const el = previewWrapRef.current;
+    if (!el || !open) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setPreviewScale(Math.min(w / 1080, 1));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [open]);
 
   const exportPng = useCallback(async (): Promise<string | null> => {
     if (!cardRef.current) return null;
@@ -202,21 +221,55 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
   const maxPlays = Math.max(1, ...topSongs.map((s) => s.plays || 0));
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-6xl max-h-[92vh] overflow-hidden bg-surface border border-border/60 rounded-2xl shadow-2xl flex flex-col" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full sm:max-w-6xl h-[96dvh] sm:h-auto sm:max-h-[92vh] overflow-hidden bg-surface border border-border/60 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border/40">
-          <div>
-            <h2 className="text-lg font-bold text-text flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /> Share Your Replay</h2>
-            <p className="text-xs text-muted mt-0.5">Pick a period, choose a theme, preview your card, then post it.</p>
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b border-border/40 shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-text flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /> Share Your Replay</h2>
+            <p className="text-[11px] sm:text-xs text-muted mt-0.5 truncate">Pick a period, choose a theme, preview, then post.</p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-surface-elevated text-muted hover:text-text transition"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} className="p-2 rounded-lg hover:bg-surface-elevated text-muted hover:text-text transition shrink-0"><X className="w-5 h-5" /></button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_minmax(320px,420px)] gap-5 sm:gap-6">
+            {/* Preview - first on mobile for instant feedback */}
+            <div className="space-y-2 lg:order-2">
+              <label className="text-[11px] uppercase tracking-widest font-semibold text-muted flex items-center gap-2">
+                Live Preview {loading && <Loader2 className="w-3 h-3 animate-spin" />}
+              </label>
+              <div className="rounded-2xl border border-border/50 bg-black/40 p-2 sm:p-3 flex justify-center overflow-hidden">
+                <div
+                  ref={previewWrapRef}
+                  style={{
+                    width: "100%",
+                    maxWidth: 420,
+                    aspectRatio: "1080 / 1350",
+                    overflow: "hidden",
+                    borderRadius: 16,
+                    position: "relative",
+                  }}
+                >
+                  <div style={{ transform: `scale(${previewScale})`, transformOrigin: "top left", width: 1080, height: 1350, position: "absolute", top: 0, left: 0 }}>
+                    <ReplayCard
+                      ref={cardRef}
+                      theme={theme}
+                      stats={stats}
+                      periodLabel={PERIODS.find(p => p.id === period)?.label || "All Time"}
+                      displayName={displayName}
+                      topSongs={topSongs}
+                      topArtists={topArtists}
+                      maxPlays={maxPlays}
+                      loading={loading}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Controls */}
-            <div className="space-y-6">
+            <div className="space-y-5 sm:space-y-6 lg:order-1">
               {/* Period */}
               <div className="space-y-2">
                 <label className="text-[11px] uppercase tracking-widest font-semibold text-muted">Period</label>
@@ -236,7 +289,7 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
               {/* Theme */}
               <div className="space-y-2">
                 <label className="text-[11px] uppercase tracking-widest font-semibold text-muted">Card Theme</label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                   {THEMES.map((t) => (
                     <button
                       key={t.id}
@@ -260,45 +313,21 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
               {/* Actions */}
               <div className="space-y-2">
                 <label className="text-[11px] uppercase tracking-widest font-semibold text-muted">Export</label>
-                <div className="flex flex-wrap gap-2">
-                  <button onClick={handleDownload} disabled={!!exporting || loading} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-black font-semibold text-sm hover:opacity-90 transition disabled:opacity-50">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button onClick={handleDownload} disabled={!!exporting || loading} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-black font-semibold text-sm hover:opacity-90 transition disabled:opacity-50">
                     {exporting === "png" ? <Loader2 className="w-4 h-4 animate-spin" /> : exported === "png" ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
                     {exported === "png" ? "Downloaded" : "Download PNG"}
                   </button>
-                  <button onClick={handleCopy} disabled={!!exporting || loading} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
+                  <button onClick={handleCopy} disabled={!!exporting || loading} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
                     {exporting === "copy" ? <Loader2 className="w-4 h-4 animate-spin" /> : exported === "copy" ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                     {exported === "copy" ? "Copied" : "Copy Image"}
                   </button>
-                  <button onClick={handleShare} disabled={!!exporting || loading} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
+                  <button onClick={handleShare} disabled={!!exporting || loading} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
                     {exporting === "share" ? <Loader2 className="w-4 h-4 animate-spin" /> : exported === "share" ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
                     Share
                   </button>
                 </div>
-                <p className="text-[11px] text-muted">Tip: Download PNG and post to Instagram Story/Feed. Share button uses your device share sheet when available.</p>
-              </div>
-            </div>
-
-            {/* Preview */}
-            <div className="space-y-2">
-              <label className="text-[11px] uppercase tracking-widest font-semibold text-muted flex items-center gap-2">
-                Preview {loading && <Loader2 className="w-3 h-3 animate-spin" />}
-              </label>
-              <div className="rounded-2xl border border-border/50 bg-black/40 p-3 flex justify-center overflow-hidden">
-                <div style={{ width: 360, height: 450, overflow: "hidden", borderRadius: 16 }}>
-                  <div style={{ transform: "scale(0.333333)", transformOrigin: "top left", width: 1080, height: 1350 }}>
-                    <ReplayCard
-                      ref={cardRef}
-                      theme={theme}
-                      stats={stats}
-                      periodLabel={PERIODS.find(p => p.id === period)?.label || "All Time"}
-                      displayName={displayName}
-                      topSongs={topSongs}
-                      topArtists={topArtists}
-                      maxPlays={maxPlays}
-                      loading={loading}
-                    />
-                  </div>
-                </div>
+                <p className="text-[11px] text-muted">Download PNG and post to Instagram Story/Feed. Share uses your device share sheet when available.</p>
               </div>
             </div>
           </div>
@@ -434,6 +463,14 @@ const ReplayCard = forwardRef<HTMLDivElement, CardProps>(function ReplayCard(
           <div style={{ textAlign: "right", flexShrink: 0 }}>
             <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-0.02em" }}>strumm<span style={{ color: theme.primary }}>.</span></div>
             <div style={{ fontSize: 12, color: theme.muted, letterSpacing: "0.12em", textTransform: "uppercase", marginTop: 4 }}>Your music, your stats</div>
+          </div>
+        </div>
+
+        {/* CTA footer */}
+        <div style={{ marginTop: 24, paddingTop: 18, borderTop: `1px solid ${hexToRgba(theme.text, 0.1)}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ fontSize: 13, color: theme.muted, letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}>Made with Strumm</div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: theme.text }}>
+            Check yours at <span style={{ color: theme.primary }}>strumm.me</span>
           </div>
         </div>
       </div>
