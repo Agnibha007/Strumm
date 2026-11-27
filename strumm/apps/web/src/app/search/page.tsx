@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useAuthStore } from "web/store/useAuthStore";
 import { usePlayerStore } from "web/store/usePlayerStore";
+import { useThemeStore } from "web/store/useThemeStore";
 import { Search, Play, Plus, Heart, Radio, FolderHeart, User, HelpCircle, X, Loader2, FolderPlus, Shuffle, Check, ShieldAlert } from "lucide-react";
 import { Song, Playlist, PodcastShow } from "@strumm/types";
 import { motion, AnimatePresence } from "framer-motion";
@@ -61,6 +62,15 @@ export default function SearchPage() {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<"All" | "Songs" | "Artists" | "Albums" | "Podcasts" | "Playlists" | "Profiles">("All");
   const searchCacheRef = useRef<Record<string, any>>({});
+  
+  // Curation results: songs found inside the user's own playlists
+  interface CurationSong extends Song {
+    fromPlaylist: string;
+  }
+  const [curationSongs, setCurationSongs] = useState<CurationSong[]>([]);
+  const [isLoadingCuration, setIsLoadingCuration] = useState(false);
+  const [curationError, setCurationError] = useState<string | null>(null);
+  const { isAnimated } = useThemeStore();
   
   const [results, setResults] = useState<{
     songs: Song[];
@@ -143,6 +153,71 @@ export default function SearchPage() {
   useEffect(() => {
     loadUserPlaylists();
   }, [token]);
+
+  // Curation search: find matching songs inside the user's own playlists.
+  // Runs in parallel with the normal search so curation results stream in
+  // independently and appear first ("From your curation" section).
+  useEffect(() => {
+    if (!query.trim() || !user || !token) {
+      setCurationSongs([]);
+      setIsLoadingCuration(false);
+      setCurationError(null);
+      return;
+    }
+
+    let cancelled = false;
+    const q = query.trim().toLowerCase();
+
+    const timer = setTimeout(async () => {
+      setIsLoadingCuration(true);
+      setCurationError(null);
+      try {
+        // Fetch user's playlists
+        const response = await authFetch(apiUrl("/playlists"), {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        const json = await response.json();
+        if (!json.success || !json.data) {
+          if (!cancelled) { setCurationSongs([]); setIsLoadingCuration(false); }
+          return;
+        }
+
+        const playlists: Playlist[] = json.data;
+        const matchedSongs: CurationSong[] = [];
+        const seenIds = new Set<string>();
+
+        for (const playlist of playlists) {
+          if (cancelled) break;
+          const songs = playlist.songs || [];
+          for (const song of songs) {
+            const title = (song.title || "").toLowerCase();
+            const artist = (song.artist || "").toLowerCase();
+            if (title.includes(q) || artist.includes(q)) {
+              if (!seenIds.has(song.videoId)) {
+                seenIds.add(song.videoId);
+                matchedSongs.push({ ...song, fromPlaylist: playlist.name });
+              }
+            }
+          }
+        }
+
+        if (!cancelled) {
+          setCurationSongs(matchedSongs);
+          setIsLoadingCuration(false);
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setCurationError("Unable to search your curations.");
+          setIsLoadingCuration(false);
+        }
+      }
+    }, 300); // Faster debounce so curation appears before normal search
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, user, token]);
 
   const handleAddSongToPlaylist = async (playlistId: string, song: Song) => {
     try {
@@ -590,6 +665,114 @@ export default function SearchPage() {
                   </p>
                 </div>
               )}
+
+            {/* From your curation — songs from your own playlists */}
+            {curationSongs.length > 0 || isLoadingCuration && (
+              <div className="space-y-4">
+                <div className="flex items-baseline justify-between gap-4 border-b border-border/20 pb-2">
+                  <h2 className="font-editorial text-xl text-text">
+                    From Your Curation
+                  </h2>
+                  <span className="text-[11px] text-muted font-mono flex-shrink-0">
+                    {curationSongs.length} {curationSongs.length === 1 ? "match" : "matches"}
+                  </span>
+                </div>
+                <motion.div
+                  initial={isAnimated ? "hidden" : undefined}
+                  animate={isAnimated ? "show" : undefined}
+                  variants={staggerContainerVariants}
+                  className="space-y-1.5"
+                >
+                  {isLoadingCuration ? (
+                    // One-by-one skeleton loaders
+                    [1, 2, 3, 4, 5].map((i) => (
+                      <motion.div
+                        key={i}
+                        initial={isAnimated ? "hidden" : undefined}
+                        animate={isAnimated ? "show" : undefined}
+                        variants={staggerItemVariants}
+                        className="flex items-center gap-3 p-2.5 rounded-xl border border-border/40 bg-surface/40 animate-pulse"
+                      >
+                        <div className="w-10 h-10 rounded-lg bg-border/40 animate-pulse flex-shrink-0" />
+                        <div className="min-w-0 flex-grow space-y-1">
+                          <div className="h-3 w-3/4 bg-border/40 rounded animate-pulse" />
+                          <div className="h-3 w-1/2 bg-border/40 rounded animate-pulse" />
+                        </div>
+                      </motion.div>
+                    ))
+                  ) : (
+                    curationSongs.map((song) => {
+                      const title = cleanText(song.title || "", 200);
+                      const artist = cleanText(song.artist || "", 120);
+                      const playlistName = song.fromPlaylist || "Your playlist";
+                      return (
+                        <motion.div
+                          key={song.videoId}
+                          initial={isAnimated ? "hidden" : undefined}
+                          animate={isAnimated ? "show" : undefined}
+                          variants={staggerItemVariants}
+                          className="flex flex-wrap items-center gap-3 p-2.5 rounded-xl border border-border/40 bg-surface/40 hover:bg-surface hover:border-border/80 transition group"
+                        >
+                          <div className="relative w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 shadow">
+                            <SongArtwork song={song} className="w-full h-full" quality={ARTWORK_QUALITY_MEDIUM} />
+                            <button
+                              onClick={() => playSongAndContinue(song)}
+                              aria-label={`Play ${title} by ${artist}`}
+                              className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                            >
+                              <Play className="w-4 h-4 text-white fill-current" />
+                            </button>
+                          </div>
+                          <div className="min-w-0 flex-grow text-left">
+                            <div className="text-sm font-semibold truncate">{title}</div>
+                            <div className="text-xs text-muted truncate mt-0.5">
+                              {artist}
+                              <span className="text-muted/70 ml-1">• {playlistName}</span>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => triggerRadio(song.videoId)}
+                            className="p-1.5 hover:bg-surface-elevated text-muted hover:text-primary rounded-lg transition"
+                            title="Start Radio from this song"
+                          >
+                            <Radio className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleLikeSong(song)}
+                            className="p-1.5 hover:bg-surface-elevated text-muted hover:text-primary rounded-lg transition"
+                            title="Like track"
+                          >
+                            <Heart className="w-4 h-4" />
+                          </button>
+                          {(() => {
+                            const isInQueue = queue.some((item) => item.videoId === song.videoId);
+                            return (
+                              <button
+                                onClick={() => !isInQueue && addToQueue(song)}
+                                className={`p-1.5 rounded-lg transition ${isInQueue ? "text-muted/40 cursor-default" : "hover:bg-surface-elevated text-muted hover:text-text cursor-pointer"}`}
+                                title={isInQueue ? "Added to queue" : "Add to queue"}
+                              >
+                                {isInQueue ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                              </button>
+                            );
+                          })()}
+                          <button
+                            onClick={() => setAddingToPlaylistSong(song)}
+                            className="p-1.5 hover:bg-surface-elevated text-muted hover:text-accent rounded-lg transition"
+                            title="Add to playlist"
+                          >
+                            <FolderPlus className="w-4 h-4" />
+                          </button>
+                        </motion.div>
+                      )
+                    })
+                  )}
+                </motion.div>
+                {curationError && (
+                  <p className="text-xs text-red-400">{curationError}</p>
+                )}
+              </div>
+            )}
 
             {/* Render Song Matches */}
             {(activeFilter === "All" || activeFilter === "Songs") && results.songs.length > 0 && (

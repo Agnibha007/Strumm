@@ -25,6 +25,7 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
 
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Edit states
   const [isEditing, setIsEditing] = useState(false);
@@ -41,6 +42,7 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
   const [searchQuery, setSearchQuery] = useState("");
 
   const loadPlaylist = async () => {
+    setIsLoading(true);
     setError(null);
     try {
       const response = await authFetch(apiUrl(`/playlists/${encodeURIComponent(id)}`), {
@@ -58,6 +60,7 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
     } catch (e) {
       setError("Unable to connect to backend server.");
     } finally {
+      setIsLoading(false);
     }
   };
 
@@ -234,6 +237,19 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
     }
     return `${minutes} min ${seconds} sec`;
   };
+
+  // Loading state takes priority — show skeleton, not error, while fetching
+  if (isLoading && !playlist) {
+    return (
+      <div className="text-center py-20 space-y-4">
+        <div className="w-12 h-12 rounded-full bg-surface-elevated border border-border/60 animate-pulse flex items-center justify-center mx-auto">
+          <FolderHeart className="w-6 h-6 text-muted animate-spin" />
+        </div>
+        <h3 className="font-editorial text-2xl text-text font-bold animate-pulse">Loading curation...</h3>
+        <p className="text-sm text-muted max-w-sm mx-auto animate-pulse">Fetching your playlist and tracks.</p>
+      </div>
+    );
+  }
 
   if (error || !playlist) {
     return (
