@@ -1,6 +1,7 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { toPng } from "html-to-image";
 import { X, Download, Copy, Share2, Check, Loader2, Sparkles } from "lucide-react";
 import { useThemeStore } from "web/store/useThemeStore";
@@ -127,6 +128,13 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
   }, [exported]);
 
   useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
+
+  useEffect(() => {
     const el = previewWrapRef.current;
     if (!el || !open) return;
     const update = () => {
@@ -220,8 +228,8 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
   const topArtists = (stats?.topArtists || []).slice(0, 4);
   const maxPlays = Math.max(1, ...topSongs.map((s) => s.plays || 0));
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
+  const modal = (
+    <div className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div className="w-full sm:max-w-6xl h-[96dvh] sm:h-auto sm:max-h-[92vh] overflow-hidden bg-surface border border-border/60 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b border-border/40 shrink-0">
@@ -335,6 +343,8 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modal, document.body) : null;
 }
 
 interface CardProps {
