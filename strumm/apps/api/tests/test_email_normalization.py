@@ -88,7 +88,8 @@ def test_normalize_email_rejects_invalid(raw):
 
 
 @pytest.mark.asyncio
-async def test_signup_variant_email_rejected_as_duplicate():
+async def test_signup_variant_email_rejected_as_duplicate(monkeypatch):
+    monkeypatch.setattr("app.services.captcha.verify_captcha", lambda t, a: (True, ""))
     db = _make_db(users=FakeCollection([_user_doc()]))
     async with _client(db) as c:
         resp = await c.post("/auth/signup", json={

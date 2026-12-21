@@ -30,7 +30,7 @@ test.describe("Strumm smoke tests", () => {
     await expect(page.locator("#signup-captcha-input")).toHaveCount(0);
 
     // Switch to Create Account / Sign Up
-    const signupBtn = page.getByRole("button", { name: /create account|sign up/i }).first();
+    const signupBtn = page.getByRole("button", { name: /create your space|create account|sign up/i }).first();
     await signupBtn.click();
 
     await expect(page.locator("#signup-captcha-input")).toBeVisible({ timeout: 10000 });
