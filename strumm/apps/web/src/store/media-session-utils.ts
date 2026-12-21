@@ -17,18 +17,22 @@ export function updateMediaSession(song: Song, getState: () => any): void {
       secureArtwork = secureArtwork.replace("http://", "https://");
     }
 
+    const artwork = secureArtwork
+      ? [
+          { src: secureArtwork, sizes: "96x96", type: "image/jpeg" },
+          { src: secureArtwork, sizes: "128x128", type: "image/jpeg" },
+          { src: secureArtwork, sizes: "192x192", type: "image/jpeg" },
+          { src: secureArtwork, sizes: "256x256", type: "image/jpeg" },
+          { src: secureArtwork, sizes: "384x384", type: "image/jpeg" },
+          { src: secureArtwork, sizes: "512x512", type: "image/jpeg" },
+        ]
+      : [];
+
     navigator.mediaSession.metadata = new MediaMetadata({
       title: song.title,
       artist: song.artist,
       album: song.metadata?.album || "Strumm",
-      artwork: [
-        { src: secureArtwork || "", sizes: "96x96", type: "image/jpeg" },
-        { src: secureArtwork || "", sizes: "128x128", type: "image/jpeg" },
-        { src: secureArtwork || "", sizes: "192x192", type: "image/jpeg" },
-        { src: secureArtwork || "", sizes: "256x256", type: "image/jpeg" },
-        { src: secureArtwork || "", sizes: "384x384", type: "image/jpeg" },
-        { src: secureArtwork || "", sizes: "512x512", type: "image/jpeg" },
-      ],
+      artwork,
     });
 
     // Setup system lockscreen media control actions

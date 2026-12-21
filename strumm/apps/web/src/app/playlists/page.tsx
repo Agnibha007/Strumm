@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "web/store/useAuthStore";
 import dynamic from "next/dynamic";
-import { Plus, BookOpen, FilePlus2, Upload, X, Search, ShieldAlert, FileDown } from "lucide-react";
+import { Plus, BookOpen, FilePlus2, Upload, X, Search, ShieldAlert, FileDown, Loader2 } from "lucide-react";
 import { Playlist } from "@strumm/types";
 import { authFetch } from "web/lib/auth-client";
 import { apiUrl, cleanText } from "web/lib/api";
@@ -35,6 +35,7 @@ export default function PlaylistsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [openingPlaylistId, setOpeningPlaylistId] = useState<string | null>(null);
 
   const filteredPlaylists = userPlaylists.filter(
     (p) =>
@@ -154,18 +155,18 @@ export default function PlaylistsPage() {
       {/* Header */}
       <header className="reform-panel p-6 sm:p-8 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-5">
         <div>
-          <span className="reform-chip">Curation</span>
-          <h2 className="reform-heading-xl text-text mt-3">
-            Play<span className="text-primary">lists</span>
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-muted font-medium max-w-xl">
-            Build, import, and manage your collections with bold clarity.
+          <span className="reform-chip">Library</span>
+          <h1 className="reform-heading-xl text-text mt-3">
+            Playlists
+          </h1>
+          <p className="mt-3 text-sm text-muted max-w-xl">
+            Build, import, and manage your playlists.
           </p>
         </div>
         
         <button
           onClick={() => setCreateMode("choose")}
-          className="flex items-center justify-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-background text-sm font-extrabold uppercase tracking-wide rounded-xl shadow-[0_12px_30px_-16px_var(--glow)] cursor-pointer transition border border-primary"
+          className="flex items-center justify-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold cursor-pointer transition"
         >
           <Plus className="w-4 h-4" />
           Create Playlist
@@ -233,7 +234,7 @@ export default function PlaylistsPage() {
               <button
                 type="submit"
                 disabled={creating}
-                className="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
+                className="px-4 py-2 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
               >
                 {creating ? "Creating..." : "Create Empty Playlist"}
               </button>
@@ -248,9 +249,9 @@ export default function PlaylistsPage() {
 
       <div className="grid grid-cols-1 gap-8 items-start">
         <div className="bg-surface border border-border/60 rounded-xl p-6 space-y-4">
-          <h3 className="font-editorial text-xl text-text border-b border-border/20 pb-2">
-            Your Curation Folder
-          </h3>
+          <h2 className="font-editorial text-xl text-text border-b border-border pb-2">
+            Your playlists
+          </h2>
 
           {loading ? (
             <PlaylistSkeleton />
@@ -316,13 +317,29 @@ export default function PlaylistsPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {filteredPlaylists.map((p) => (
+                  {filteredPlaylists.map((p) => {
+                    const isOpening = openingPlaylistId === p.id;
+                    return (
                     <div
                       key={p.id}
-                      onClick={() => router.push(`/playlist/${p.id}`)}
-                      className="p-4 rounded-lg bg-background/40 border border-border/40 hover:border-primary/40 hover:bg-surface-elevated/40 text-left cursor-pointer transition group soft-enter hover:-translate-y-0.5"
+                      onClick={() => {
+                        setOpeningPlaylistId(p.id);
+                        router.push(`/playlist/${p.id}`);
+                      }}
+                      aria-busy={isOpening}
+                      className={`p-4 rounded-lg bg-background/40 border text-left cursor-pointer transition group soft-enter hover:-translate-y-0.5 ${
+                        isOpening
+                          ? "border-primary bg-surface-elevated/60"
+                          : "border-border/40 hover:border-primary/40 hover:bg-surface-elevated/40"
+                      }`}
                     >
                       <div className="w-full aspect-square rounded-lg bg-surface-elevated overflow-hidden border border-border/40 shadow relative mb-4">
+                        {isOpening && (
+                          <div className="absolute inset-0 z-10 bg-background/70 flex flex-col items-center justify-center gap-2">
+                            <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                            <span className="text-[11px] font-mono uppercase tracking-wider text-text">Opening…</span>
+                          </div>
+                        )}
                         {p.songs.length === 1 ? (
                           <SongArtwork song={p.songs[0]} className="w-full h-full object-cover" quality={ARTWORK_QUALITY_HIGH} />
                         ) : p.songs.length === 2 ? (
@@ -366,7 +383,8 @@ export default function PlaylistsPage() {
                               event.stopPropagation();
                               void handleExportCsv(p);
                             }}
-                            disabled={exportingId === p.id}
+                            disabled={exportingId === p.id || p.songs.length === 0}
+                            title={p.songs.length === 0 ? "Add tracks before exporting" : "Export playlist as CSV"}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-surface border border-border/60 hover:border-primary/40 text-text text-[11px] font-semibold rounded-lg transition disabled:opacity-50 cursor-pointer"
                           >
                             <FileDown className="w-3.5 h-3.5" />
@@ -376,7 +394,8 @@ export default function PlaylistsPage() {
                         </div>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -290,6 +290,8 @@ class EmailSignupRequest(BaseModel):
     username: str
     displayName: str
     password: str
+    captchaToken: Optional[str] = None
+    captchaAnswer: Optional[str] = None
 
 class OTPVerifyRequest(BaseModel):
     email: EmailStr
@@ -393,9 +395,24 @@ async def send_otp(request: EmailLoginRequest):
             "error": "Failed to generate authentication code."
         }
 
+@router.get("/captcha")
+async def get_signup_captcha():
+    """Return a fresh HMAC-signed brutalist SVG CAPTCHA for account creation."""
+    from app.services.captcha import create_captcha
+    return {
+        "success": True,
+        "data": create_captcha(),
+    }
+
+
 @router.post("/signup")
 async def send_signup_otp(request: EmailSignupRequest):
     try:
+        from app.services.captcha import verify_captcha
+        captcha_ok, captcha_err = verify_captcha(request.captchaToken, request.captchaAnswer)
+        if not captcha_ok:
+            return {"success": False, "error": captcha_err}
+
         email = normalize_email(request.email)
         username = sanitize_username(request.username)
         display_name = sanitize_text(request.displayName, max_length=120)

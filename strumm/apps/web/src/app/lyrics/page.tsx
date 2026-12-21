@@ -176,9 +176,16 @@ export default function LyricsPage() {
             <div className="p-4 bg-primary/10 border border-primary/20 text-primary rounded-full">
               <Music4 className="w-8 h-8 opacity-75" />
             </div>
-            <div className="space-y-1">
-              <h1 className="font-editorial text-xl text-text font-bold">Silence is Golden</h1>
-              <p className="text-xs text-muted max-w-xs leading-relaxed">Queue a song to begin reading the translation.</p>
+            <div className="space-y-2">
+              <h1 className="font-editorial text-xl text-text font-bold">Lyrics</h1>
+              <p className="text-xs text-muted max-w-xs leading-relaxed">Play a track to see synced lyrics here.</p>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("strumm:focus-search"))}
+                className="inline-block mt-2 px-4 py-1.5 border border-border text-xs font-medium text-text hover:bg-text hover:text-background transition cursor-pointer"
+              >
+                Search music
+              </button>
             </div>
           </div>
         ) : loading ? (
@@ -225,7 +232,7 @@ export default function LyricsPage() {
             
             <button 
               onClick={togglePlay}
-              className="p-3.5 bg-primary hover:bg-primary-hover text-white rounded-full transition shadow-lg cursor-pointer transform hover:scale-105"
+              className="p-3.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] rounded-full transition shadow-lg cursor-pointer transform hover:scale-105"
             >
               {isPlaying ? (
                 <Pause className="w-5 h-5 fill-current" />

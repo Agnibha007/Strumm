@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { Space_Grotesk, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import JsonLd from "web/components/JsonLd";
 import Providers from "web/components/Providers";
@@ -9,6 +10,27 @@ import NotificationToast from "web/components/NotificationToast";
 import { RealTimeProvider } from "web/services/realtime";
 import { StrummNonceProvider } from "web/components/StrummNonceContext";
 import ConditionalFooter from "web/components/ConditionalFooter";
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});
+
+const ibmPlexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-plex-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 const logoUrl = `${appUrl}/strumm-logo.png`;
@@ -118,7 +140,13 @@ export default async function RootLayout({
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
-    <html lang="en" data-theme="Obsidian" data-scroll-behavior="smooth" className="scroll-smooth" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-theme="Obsidian"
+      data-scroll-behavior="smooth"
+      className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} scroll-smooth`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           nonce={nonce}
@@ -226,11 +254,10 @@ export default async function RootLayout({
         />
 
       </head>
-      <body className="antialiased selection:bg-primary selection:text-white relative flex flex-col min-h-screen pb-[136px] md:pb-24">
-        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[999] focus:px-4 focus:py-2 focus:bg-primary focus:text-white focus:rounded-lg focus:text-sm focus:font-semibold focus:outline-none">
+      <body className="antialiased selection:bg-primary selection:text-[var(--text-on-primary)] relative flex flex-col min-h-screen bg-background text-text">
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[999] focus:px-4 focus:py-2 focus:bg-primary focus:text-[var(--text-on-primary)] focus:text-sm focus:font-semibold focus:outline-none">
           Skip to content
         </a>
-        <div className="fixed inset-0 z-[-1] pointer-events-none opacity-[0.15] transition-opacity duration-1000 bg-[radial-gradient(ellipse_at_top,_var(--color-primary)_0%,_transparent_60%)] mix-blend-screen" />
         <Providers>
           <AuthWrapper>
             <RealTimeProvider>

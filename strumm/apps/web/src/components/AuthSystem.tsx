@@ -21,6 +21,10 @@ export default function AuthSystem() {
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaImage, setCaptchaImage] = useState("");
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaLoading, setCaptchaLoading] = useState(false);
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +46,33 @@ export default function AuthSystem() {
   useEffect(() => {
     setSessionExpired(consumeSessionExpiredNotice());
   }, []);
+
+  const loadCaptcha = async () => {
+    setCaptchaLoading(true);
+    setCaptchaAnswer("");
+    try {
+      const response = await authFetch(apiUrl("/auth/captcha"));
+      const json = await response.json();
+      if (json.success && json.data?.token && json.data?.image) {
+        setCaptchaToken(json.data.token);
+        setCaptchaImage(json.data.image);
+      } else {
+        setCaptchaToken("");
+        setCaptchaImage("");
+      }
+    } catch {
+      setCaptchaToken("");
+      setCaptchaImage("");
+    } finally {
+      setCaptchaLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (mode === "signup") {
+      void loadCaptcha();
+    }
+  }, [mode]);
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -203,6 +234,11 @@ export default function AuthSystem() {
       setError("Password must be at least 8 characters long.");
       return;
     }
+
+    if (!captchaToken || !captchaAnswer.trim()) {
+      setError("Please complete the verification challenge.");
+      return;
+    }
     
     setLoading(true);
     setError(null);
@@ -219,7 +255,9 @@ export default function AuthSystem() {
           email: cleanedEmail,
           username: cleanedUsername,
           displayName: cleanedDisplayName,
-          password: password
+          password: password,
+          captchaToken,
+          captchaAnswer: captchaAnswer.trim(),
         }),
       });
       
@@ -231,9 +269,11 @@ export default function AuthSystem() {
         }
       } else {
         setError(json.error || "Failed to generate signup code.");
+        void loadCaptcha();
       }
     } catch (err) {
       setError("Cannot connect to Strumm API. Verify server connection.");
+      void loadCaptcha();
     } finally {
       setLoading(false);
     }
@@ -290,9 +330,8 @@ export default function AuthSystem() {
   };
 
   return (
-    <div className="reform-panel !rounded-3xl p-7 sm:p-8 max-w-md w-full shadow-2xl relative overflow-hidden border-primary/25">
-      <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-accent to-primary box-glow" />
-      <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-primary/15 blur-3xl pointer-events-none" />
+    <div className="bg-background border border-border-strong p-6 sm:p-7 max-w-md w-full relative">
+      <div className="absolute top-0 left-0 w-full h-1 bg-primary" />
 
       {sessionExpired && (
         <div className="mb-5 flex items-center gap-2 text-xs text-primary bg-primary/5 border border-primary/20 p-3 rounded-lg">
@@ -427,7 +466,7 @@ export default function AuthSystem() {
                         <input type="email" placeholder="you@example.com" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} required className="w-full bg-background border border-border rounded-lg pl-10 pr-4 py-2 text-sm text-text focus:outline-none focus:border-primary/50 transition" />
                       </div>
                     </div>
-                    <button type="submit" disabled={loading} className="w-full py-2 bg-primary hover:bg-primary-hover text-white font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
+                    <button type="submit" disabled={loading} className="w-full py-2 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
                       {loading ? "Sending code..." : "Send verification code"} <ArrowRight className="w-4 h-4" />
                     </button>
                   </form>
@@ -436,7 +475,7 @@ export default function AuthSystem() {
                 {forgotStep === "otp" && (
                   <form onSubmit={handleVerifyForgotOtp} className="space-y-3">
                     <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" placeholder="6-digit code" value={forgotOtp} onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} required className="w-full bg-background border border-border rounded-lg px-4 py-3 text-center text-xl tracking-[0.5em] font-mono text-text focus:outline-none focus:border-primary/50 transition" />
-                    <button type="submit" disabled={loading || forgotOtp.length !== 6} className="w-full py-2 bg-primary hover:bg-primary-hover text-white font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
+                    <button type="submit" disabled={loading || forgotOtp.length !== 6} className="w-full py-2 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
                       {loading ? "Verifying..." : "Verify code"} <ArrowRight className="w-4 h-4" />
                     </button>
                     <button type="button" onClick={() => { setForgotStep("email"); setForgotOtp(""); setForgotMessage(null); }} className="w-full py-2 text-xs text-muted hover:text-text cursor-pointer transition">Change email or request another code</button>
@@ -454,7 +493,7 @@ export default function AuthSystem() {
                       <input type="password" autoComplete="new-password" value={forgotConfirmPassword} onChange={(e) => setForgotConfirmPassword(e.target.value)} required minLength={8} placeholder="Enter it again" className="w-full bg-background border border-border rounded-lg px-4 py-2.5 text-sm text-text focus:outline-none focus:border-primary/50 transition" />
                     </div>
                     <p className="text-[10px] text-muted">Use 8+ characters, including uppercase, lowercase and a number.</p>
-                    <button type="submit" disabled={loading} className="w-full py-2 bg-primary hover:bg-primary-hover text-white font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
+                    <button type="submit" disabled={loading} className="w-full py-2 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
                       {loading ? "Changing password..." : "Set new password"} <ArrowRight className="w-4 h-4" />
                     </button>
                   </form>
@@ -583,6 +622,56 @@ export default function AuthSystem() {
                 </div>
               </div>
 
+              {/* Human verification (CAPTCHA) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="signup-captcha-input" className="block text-[10px] uppercase tracking-wider text-muted font-semibold">
+                    Verification
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void loadCaptcha()}
+                    disabled={captchaLoading}
+                    aria-label="Refresh verification image"
+                    className="inline-flex items-center gap-1 text-[11px] text-muted hover:text-text transition cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw className={`w-3 h-3 ${captchaLoading ? "animate-spin" : ""}`} />
+                    New code
+                  </button>
+                </div>
+                <div className="flex items-stretch gap-2">
+                  <div className="w-[200px] h-[60px] flex-shrink-0 border border-border bg-surface flex items-center justify-center overflow-hidden">
+                    {captchaImage ? (
+                      <img
+                        src={captchaImage}
+                        alt="Verification characters"
+                        width={200}
+                        height={60}
+                        className="w-full h-full object-contain select-none"
+                      />
+                    ) : (
+                      <span className="text-[11px] text-muted font-mono">
+                        {captchaLoading ? "Loading..." : "Unavailable"}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    id="signup-captcha-input"
+                    type="text"
+                    inputMode="text"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={8}
+                    placeholder="Enter code"
+                    value={captchaAnswer}
+                    onChange={(e) => setCaptchaAnswer(e.target.value.toUpperCase())}
+                    required
+                    className="flex-1 min-w-0 bg-background border border-border px-3 py-2 text-sm font-mono tracking-widest uppercase text-text focus:outline-none focus:border-border-strong transition"
+                  />
+                </div>
+              </div>
+
               {error && (
                 <div className="flex items-center gap-2 text-xs text-primary bg-primary/5 border border-primary/20 p-2.5 rounded-lg">
                   <ShieldAlert className="w-4 h-4 flex-shrink-0" />
@@ -593,7 +682,7 @@ export default function AuthSystem() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
+                className="w-full py-2.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
               >
                 {loading ? "Preparing your space..." : "Start your journey"}
                 <ArrowRight className="w-4 h-4" />
@@ -669,7 +758,7 @@ export default function AuthSystem() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
+                className="w-full py-2.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
               >
                 {loading ? "Verifying..." : "Verify and Access"}
                 <Send className="w-4 h-4" />

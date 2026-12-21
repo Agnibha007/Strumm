@@ -359,7 +359,7 @@ export default function DownloadsPage() {
             Download songs or podcast episodes and keep them ready for offline listening.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover">
+            <Link href="/" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-[var(--text-on-primary)] transition hover:bg-primary-hover">
               <Play className="h-4 w-4 fill-current" />
               Browse music
             </Link>
@@ -446,7 +446,7 @@ export default function DownloadsPage() {
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
-                          <button type="button" onClick={() => handlePlay(record)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover">
+                          <button type="button" onClick={() => handlePlay(record)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-[var(--text-on-primary)] transition hover:bg-primary-hover">
                             <Play className="h-3.5 w-3.5 fill-current" />
                             Play
                           </button>

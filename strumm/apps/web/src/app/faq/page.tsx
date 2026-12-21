@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import Link from "next/link";
 import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 import JsonLd from "web/components/JsonLd";
 
@@ -118,7 +119,7 @@ export default async function FAQPage() {
         </div>
       </section>
       <footer className="mt-10 text-center">
-        <p className="text-sm text-muted">Still have questions? <a href="/contact" className="text-primary hover:underline">Contact us</a></p>
+        <p className="text-sm text-muted">Still have questions? <Link href="/contact" className="text-primary hover:underline">Contact us</Link></p>
       </footer>
     </section>
     </>

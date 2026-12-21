@@ -905,10 +905,13 @@ async def register_play_event(
         # playbackhistories.eventId guarantees the same event is inserted at
         # most once, so retried flushes (a lost response, then an offline
         # retry) can never increment totalListeningTime twice.
+        from app.services.similarity_service import is_skip_event
+        from app.services.cache import invalidate_user_recommendations
         history_entry = {
             "userId": userId,
             "song": song_dict,
             "listenDuration": duration_delta,
+            "isSkip": is_skip_event(duration_delta, song_dict.get("duration") or 0),
             "playedAt": datetime.utcnow()
         }
         if event_id:
@@ -926,6 +929,8 @@ async def register_play_event(
                     "totalListeningTime": (current_user.get("statistics", {}).get("totalListeningTime", 0) or 0)
                 }
             }
+        # Refresh Discovery Mix on new real listens/skips so taste updates live
+        invalidate_user_recommendations(str(userId))
         
         # 2. Update user activity (single atomic upsert, no extra query)
         show_act = current_user.get("settings", {}).get("showListeningActivity", True)

@@ -112,18 +112,18 @@ export default function PodcastHomePage() {
     <div className="space-y-10 max-w-6xl soft-enter">
       {/* Header */}
       <header className="reform-panel p-6 sm:p-8">
-        <span className="reform-chip">Audio Chronicles</span>
-        <h2 className="reform-heading-xl text-text mt-3">
-          Podcast <span className="text-primary">Portal</span>
-        </h2>
-        <p className="mt-3 text-sm sm:text-base text-muted font-medium max-w-2xl">
-          Follow shows, import feeds, and dive into episodes with a bolder listening hub.
+        <span className="reform-chip">Shows &amp; episodes</span>
+        <h1 className="reform-heading-xl text-text mt-3">
+          Podcasts
+        </h1>
+        <p className="mt-3 text-sm text-muted max-w-2xl">
+          Follow shows, import RSS feeds, and save episodes for offline listening.
         </p>
       </header>
 
-      <div className="flex items-start gap-3 reform-panel p-4 sm:p-5 text-sm text-muted border-primary/20" role="note">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-        <p><span className="font-extrabold text-text uppercase tracking-wide text-xs block mb-1">Offline downloads</span> Save podcast episodes here for offline listening. You can also download songs from the player when you own them or have permission to save them.</p>
+      <div className="flex items-start gap-3 reform-panel p-4 sm:p-5 text-sm text-muted" role="note">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+        <p><span className="font-semibold text-text text-xs block mb-1">Offline downloads</span> Save podcast episodes here for offline listening in this browser.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

@@ -265,16 +265,13 @@ class TestRadioFallbackChain:
             assert data["data"]["songs"][0]["videoId"] == "search1"
 
     @pytest.mark.asyncio
-    async def test_fallback_to_random_db_sampling(
+    async def test_does_not_return_random_db_tracks_when_no_related_exist(
         self, client, mock_ytmusic, mock_find_song, mock_db
     ):
-        """When all other sources fail, falls back to random DB sampling."""
+        """Blind random DB sampling is disabled so unrelated tracks are never injected."""
         mock_ytmusic.return_value = None
         mock_find_song.return_value = None
 
-        # The aggregate() is called twice: first for artist lookup (seed_song is None,
-        # so the `if not radio_songs and seed_song:` block is skipped), then for
-        # Fallback 3 random sampling (the `if not radio_songs:` block).
         db_cursor = AsyncMock()
         db_cursor.__aiter__.return_value = iter([
             {"videoId": "rand1", "title": "Random Song 1",
@@ -286,9 +283,31 @@ class TestRadioFallbackChain:
             resp = await client.get("/radio/testSeed?limit=10")
             data = resp.json()
 
-        assert data["success"] is True, f"Expected success but got: {data}"
-        assert len(data["data"]["songs"]) == 1
-        assert data["data"]["songs"][0]["videoId"] == "rand1"
+        assert data["success"] is False
+        assert "No related tracks found" in data["error"]
+
+    @pytest.mark.asyncio
+    async def test_filters_same_song_clones_and_derivatives(
+        self, client, mock_ytmusic
+    ):
+        """Radio drops slowed/reverb/loop edits and reuploads of the seed track."""
+        mock_ytmusic.return_value = {
+            "tracks": [
+                {"videoId": "clone1", "title": "Let It Happen (Official Video)", "artists": [{"name": "Tame Impala"}], "length": 467},
+                {"videoId": "clone2", "title": "Let It Happen (Slowed + Reverb)", "artists": [{"name": "Chill Edits"}], "length": 540},
+                {"videoId": "deriv1", "title": "Borderline (1 Hour Loop)", "artists": [{"name": "Loop Channel"}], "length": 3600},
+                {"videoId": "good1", "title": "The Less I Know The Better", "artists": [{"name": "Tame Impala"}], "length": 216},
+                {"videoId": "good2", "title": "Apocalypse", "artists": [{"name": "Cigarettes After Sex"}], "length": 290},
+            ]
+        }
+
+        async with client:
+            resp = await client.get("/radio/seed123?limit=10&title=Let+It+Happen&artist=Tame+Impala")
+            data = resp.json()
+
+        assert data["success"] is True
+        vids = [s["videoId"] for s in data["data"]["songs"]]
+        assert vids == ["good1", "good2"]
 
     @pytest.mark.asyncio
     async def test_returns_error_when_all_sources_exhausted(
@@ -467,13 +486,18 @@ class TestRadioNormalizationBoundary:
         assert songs["omv1"]["artist"] == "Imagine Dragons"
 
     @pytest.mark.asyncio
-    async def test_db_sampled_fallback_is_returned_verbatim(
+    async def test_db_artist_fallback_is_returned_verbatim(
         self, client, mock_ytmusic, mock_find_song, mock_db
     ):
-        """Legacy DB rows sampled as a last resort are NOT re-normalized on
-        read — they are returned exactly as stored."""
+        """Legacy DB rows fetched by artist match are NOT re-normalized on read."""
         mock_ytmusic.return_value = None
-        mock_find_song.return_value = None
+        mock_find_song.return_value = {
+            "videoId": "testSeed",
+            "title": "Seed Song",
+            "artist": "Old Artist",
+            "thumbnail": "",
+            "duration": 180,
+        }
 
         db_songs = [
             {"videoId": "dbraw1", "title": "Legacy - Raw Title",

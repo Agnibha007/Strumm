@@ -1,18 +1,26 @@
 import type { SoundDNA } from "@strumm/types";
 
 export function SoundDNABar({ value, label }: { value: number; label: string }) {
-  const filled = "█".repeat(value);
-  const empty = "░".repeat(Math.max(0, 10 - value));
+  const pct = Math.min(100, Math.max(0, Math.round(value * 10)));
 
   return (
-    <div className="space-y-1">
-      <div className="flex justify-between text-[11px] font-semibold">
-        <span className="text-text/90">{label}</span>
-        <span className="text-primary">{value * 10}%</span>
+    <div className="space-y-1.5">
+      <div className="flex justify-between items-baseline text-xs">
+        <span className="text-text font-medium">{label}</span>
+        <span className="font-mono text-muted tabular-nums">{pct}</span>
       </div>
-      <div className="font-mono text-primary text-xs tracking-wider select-none">
-        {filled}
-        {empty}
+      <div
+        className="w-full h-2 bg-surface border border-border overflow-hidden"
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className="h-full bg-primary transition-all duration-150"
+          style={{ width: `${pct}%` }}
+        />
       </div>
     </div>
   );
@@ -28,7 +36,7 @@ const SOUND_DNA_LABELS: Array<{ key: keyof SoundDNA; label: string }> = [
 
 export default function SoundDNAChart({ soundDNA }: { soundDNA: SoundDNA }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {SOUND_DNA_LABELS.map(({ key, label }) => (
         <SoundDNABar key={key} value={soundDNA[key]} label={label} />
       ))}

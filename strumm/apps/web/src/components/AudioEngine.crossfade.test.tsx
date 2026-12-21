@@ -413,7 +413,11 @@ describe("AudioEngine foreground iframe crossfade", () => {
       // Reaching the end of the track advances the queue WITHOUT ever firing YT
       // ENDED (state 0) — and does so on the tick where the position arrives,
       // not after a wall-clock timer.
+      const beforeFinish = yt.fake.setVolumeCalls.length;
       await seekTo(yt.fake, 200);
+      // Never burst the outgoing track back to full volume at the boundary.
+      const finishWrites = yt.fake.setVolumeCalls.slice(beforeFinish);
+      expect(finishWrites.every((v) => v < 80)).toBe(true);
       // The store advance is synchronous inside the tick; loading B onto the
       // iframe is a React effect, so wait for that rather than assuming it has
       // run by the time the assertion executes.
@@ -424,6 +428,44 @@ describe("AudioEngine foreground iframe crossfade", () => {
       expect(usePlayerStore.getState().currentIndex).toBe(1);
       expect(usePlayerStore.getState().currentSong?.videoId).toBe("BBBB");
       expect(yt.fake.state).not.toBe(0);
+    },
+  );
+
+  it(
+    "cancels an in-flight fade and restores volume when repeat-one is enabled mid-fade",
+    { timeout: 20_000 },
+    async () => {
+      act(() => {
+        usePlayerStore.getState().setRepeatMode("none");
+      });
+      await seedAndMount(yt.fake);
+      await settle(yt.fake);
+
+      // Start fading out inside the final 8s window.
+      await seekTo(yt.fake, 196);
+      await waitFor(
+        () => (yt.fake.setVolumeCalls.at(-1) ?? 80) < 80,
+        "the fade-out to lower volume",
+      );
+
+      // Switch repeat mode to "one" mid-fade: the transition must abort, volume
+      // must return to 80, and reaching the end must not advance to song B.
+      act(() => {
+        usePlayerStore.getState().setRepeatMode("one");
+      });
+      await seekTo(yt.fake, 197);
+      await waitFor(
+        () => yt.fake.setVolumeCalls.at(-1) === 80,
+        "volume to be restored after repeat-one cancelled the fade",
+      );
+      await seekTo(yt.fake, 200);
+      expect(usePlayerStore.getState().currentSong?.videoId).toBe("AAAA");
+      expect(usePlayerStore.getState().currentIndex).toBe(0);
+
+      // Reset repeat mode for subsequent tests.
+      act(() => {
+        usePlayerStore.getState().setRepeatMode("none");
+      });
     },
   );
 
@@ -603,7 +645,9 @@ describe("AudioEngine true-overlap crossfade", () => {
 
       // The fade-out completes → queue advances → B is promoted onto the
       // audible host element WITHOUT a seek/restart and WITHOUT the track-change
-      // effect muting it (the overlap already blended it in).
+      // effect muting it (the overlap already blended it in). Because B is at
+      // 5s / 8s (0.625 → 0.50 volume), promotion finishes the remaining ramp
+      // smoothly instead of snapping straight to 0.80.
       await driveStaging(preload, 5);
       await seekTo(yt.fake, 200);
       expect(usePlayerStore.getState().currentIndex).toBe(1);
@@ -612,11 +656,13 @@ describe("AudioEngine true-overlap crossfade", () => {
       // already-playing stream (loadVideoIds only ever contained the initial A).
       expect(yt.fake.loadVideoIds).not.toContain("BBBB");
       // The promoted element (the former staging element) is the audible host:
-      // still playing, at full volume, no re-mute/ramp after the boundary.
+      // still playing, finishes ramping to the user's volume, no re-mute.
       await waitFor(
         () => preload.volume > 0.7,
         "the promoted element to reach the user's volume",
       );
+      const volumeLog = (preload as unknown as { _volumeLog?: number[] })._volumeLog ?? [];
+      expect(volumeLog.some((v) => v > 50 && v < 80)).toBe(true);
       expect(preload.paused).toBe(false);
       // The "no re-mute after the handoff" check is a negative assertion, so a
       // fixed window past the 250ms tick is the correct form here.

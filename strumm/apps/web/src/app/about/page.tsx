@@ -56,7 +56,7 @@ export default async function AboutPage() {
       <header className="reform-panel p-6 sm:p-8 mb-8">
         <span className="reform-chip mb-3">About</span>
         <h1 className="reform-heading-xl text-text mb-4">Where your <span className="text-primary">music</span> lives.</h1>
-        <p className="text-sm sm:text-base text-muted font-medium max-w-2xl">A bold, expressive home for discovery, playlists, podcasts, and listening identity.</p>
+        <p className="text-sm text-muted max-w-2xl">A fast, focused home for music discovery, playlists, podcasts, and listening stats.</p>
       </header>
       <section className="space-y-6 text-sm text-muted leading-relaxed">
         <p>Strumm is a premium, handcrafted music ecosystem built for music enthusiasts who value design, privacy, and discovery. It&apos;s not just a music player — it&apos;s a place where your music lives.</p>

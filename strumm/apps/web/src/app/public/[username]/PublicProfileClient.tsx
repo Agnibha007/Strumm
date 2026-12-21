@@ -11,6 +11,7 @@ import { ARTWORK_QUALITY_MEDIUM } from "web/lib/media";
 import SoundDNAChart from "web/components/SoundDNAChart";
 import { Music, Sparkles, ShieldAlert, Play, ArrowRight, Award } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 interface PublicProfileData {
   id: string;
@@ -58,6 +59,7 @@ interface PublicProfileData {
 }
 
 export default function PublicProfileClient({ params }: { params: Promise<{ username: string }> }) {
+  const router = useRouter();
   const { username } = use(params);
   const { playSong } = usePlayerStore();
   const { token, user: currentUser } = useAuthStore();
@@ -203,7 +205,7 @@ export default function PublicProfileClient({ params }: { params: Promise<{ user
       });
       const json = await res.json();
       if (json.success && json.data?.id) {
-        window.location.href = `/playlist/${json.data.id}`;
+        router.push(`/playlist/${json.data.id}`);
       } else {
         alert(json.error || json.detail || "Not enough music compatibility between you to generate a Blend playlist.");
       }
@@ -303,7 +305,7 @@ export default function PublicProfileClient({ params }: { params: Promise<{ user
                   <button
                     disabled={socialLoading}
                     onClick={handleSendRequest}
-                    className="px-4 py-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg transition cursor-pointer"
+                    className="px-4 py-1.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg transition cursor-pointer"
                   >
                     Add to Circle
                   </button>
@@ -514,7 +516,7 @@ export default function PublicProfileClient({ params }: { params: Promise<{ user
                   </div>
                   <button
                     onClick={() => playSong(memory.song, [memory.song])}
-                    className="p-2 bg-primary hover:bg-primary-hover text-white rounded-full transition shadow-md"
+                    className="p-2 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] rounded-full transition shadow-md"
                     title="Play track"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />

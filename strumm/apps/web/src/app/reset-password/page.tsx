@@ -75,7 +75,7 @@ function ResetPasswordForm() {
         <AlertCircle className="w-12 h-12 text-primary opacity-50 mx-auto" />
         <h3 className="font-editorial text-2xl text-text font-bold">Invalid Reset Link</h3>
         <p className="text-sm text-muted">This password reset link is missing required parameters. Please request a new one.</p>
-        <Link href="/login" className="px-6 py-2.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-hover transition">Back to Login</Link>
+        <Link href="/login" className="px-6 py-2.5 bg-primary text-[var(--text-on-primary)] text-xs font-semibold rounded-lg hover:bg-primary-hover transition">Back to Login</Link>
       </div>
     );
   }
@@ -111,7 +111,7 @@ function ResetPasswordForm() {
           {error && <div className="flex items-center gap-2 text-xs text-primary bg-primary/5 border border-primary/20 p-3 rounded-lg"><AlertCircle className="w-4 h-4 flex-shrink-0" /><span>{error}</span></div>}
           {message && <div className="flex items-center gap-2 text-xs text-emerald-500 bg-emerald-500/5 border border-emerald-500/20 p-3 rounded-lg"><CheckCircle2 className="w-4 h-4 flex-shrink-0" /><span>{message}</span></div>}
 
-          <button type="submit" disabled={loading} className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer">
+          <button type="submit" disabled={loading} className="w-full py-2.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer">
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             {loading ? "Resetting..." : "Reset Password"}
           </button>

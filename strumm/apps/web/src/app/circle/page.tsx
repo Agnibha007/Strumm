@@ -9,6 +9,7 @@ import { ARTWORK_QUALITY_LOW } from "web/lib/media";
 import { SocialSkeleton } from "web/components/PageSkeleton";
 import { Users, Sparkles, UserMinus, Check, X, Bell, Play, Send, Trash2, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { usePlayerStore } from "web/store/usePlayerStore";
 import {
   EventDispatcher,
@@ -61,6 +62,7 @@ interface NotificationItem {
 }
 
 export default function CirclePage() {
+  const router = useRouter();
   const { token, user } = useAuthStore();
   const { playSong } = usePlayerStore();
   
@@ -271,7 +273,7 @@ export default function CirclePage() {
       });
       const json = await res.json();
       if (json.success && json.data?.id) {
-        window.location.href = `/playlist/${json.data.id}`;
+        router.push(`/playlist/${json.data.id}`);
       } else {
         alert(json.error || json.detail || "Not enough music compatibility between you to generate a Blend playlist.");
       }
@@ -392,7 +394,7 @@ export default function CirclePage() {
               type="button"
               disabled={sendingShare}
               onClick={handleSendShare}
-              className="px-4 py-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition cursor-pointer select-none disabled:opacity-50"
+              className="px-4 py-1.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg flex items-center gap-1.5 transition cursor-pointer select-none disabled:opacity-50"
             >
               {sendingShare ? "Sending..." : "Send Wave"}
             </button>
@@ -682,7 +684,7 @@ export default function CirclePage() {
                                 </div>
                                 <button
                                   onClick={() => playSong(notif.song, [notif.song])}
-                                  className="p-1 bg-primary text-white rounded-full hover:scale-105 transition flex-shrink-0 cursor-pointer"
+                                  className="p-1 bg-primary text-[var(--text-on-primary)] rounded-full hover:scale-105 transition flex-shrink-0 cursor-pointer"
                                   title="Play song"
                                 >
                                   <Play className="w-2.5 h-2.5 fill-current ml-0.5" />

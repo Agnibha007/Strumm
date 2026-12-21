@@ -102,7 +102,8 @@ export function createRadioActions(
         // Resolve related tracks from the BROWSER first (Piped, no server
         // egress to YouTube). Fall back to the server /radio endpoint only
         // when the browser path finds nothing.
-        const songs = await resolveRadioTracks(seedVideoId, radioHistory);
+        const seedSong = (get().queue || []).find((s: Song) => s.videoId === seedVideoId) || get().currentSong;
+        const songs = await resolveRadioTracks(seedVideoId, radioHistory, seedSong);
         if (songs && songs.length > 0) {
           get().startRadio(seedVideoId, songs);
         } else if (songs === null) {
@@ -130,16 +131,28 @@ export function createRadioActions(
     },
 
     fetchMoreRadio: async () => {
-      const { radioSeed, queue, isRadio, radioHistory } = get();
+      const { radioSeed, queue, isRadio, radioHistory, currentSong } = get();
       if (!isRadio || !radioSeed) return;
 
       try {
-        const songs = await resolveRadioTracks(radioSeed, radioHistory);
+        const seedSong = queue.find((s: Song) => s.videoId === radioSeed) || currentSong;
+        const songs = await resolveRadioTracks(radioSeed, radioHistory, seedSong);
         if (songs && songs.length > 0) {
-          const existingVids = new Set(queue.map((s: Song) => s.videoId));
-          const newSongs = songs.filter((s: Song) => !existingVids.has(s.videoId));
+          const existingVids = new Set<string>(queue.map((s: Song) => s.videoId));
+          const existingBaseKeys = new Set<string>(
+            queue.map((s: Song) => baseSongKey(s.title, s.artist)).filter(Boolean),
+          );
+          const seedTitle = seedSong?.title || "";
+          const newSongs = songs.filter((s: Song) => {
+            if (!s.videoId || existingVids.has(s.videoId)) return false;
+            if (seedTitle && isUnwantedDerivative(seedTitle, s.title || "")) return false;
+            const bk = baseSongKey(s.title, s.artist);
+            if (bk && existingBaseKeys.has(bk)) return false;
+            existingVids.add(s.videoId);
+            if (bk) existingBaseKeys.add(bk);
+            return true;
+          });
           if (newSongs.length > 0) {
-            // Add new song videoIds to radio history for future dedup
             const newVids = newSongs.map((s: Song) => s.videoId).filter(Boolean) as string[];
             set({
               queue: [...queue, ...newSongs],
@@ -150,7 +163,6 @@ export function createRadioActions(
           }
         } else {
           console.warn("Radio: No new tracks available");
-          // Notify the user when nothing new could be loaded this round.
           useNotificationStore.getState().show(
             "Couldn't load more radio tracks.",
             "warning",
@@ -175,20 +187,93 @@ export function createRadioActions(
  * server fallback also found nothing / threw — callers use null to surface a
  * "couldn't load" notification.
  */
-async function resolveRadioTracks(seedVideoId: string, history: string[]): Promise<Song[] | null> {
+const DERIVATIVE_TAGS = [
+  "slowed", "reverb", "sped up", "speed up", "nightcore", "8d", "bass boosted",
+  "karaoke", "ringtone", "teaser", "trailer", "reaction", "tutorial",
+  "1 hour", "10 hour", "loop", "mashup", "chipmunk",
+];
+
+function baseTitle(title?: string): string {
+  if (!title) return "";
+  return title
+    .toLowerCase()
+    .replace(/\s*[\(\[\{][^)\]\}]*?\b(?:slowed|reverb|sped\s*up|nightcore|8d|karaoke|instrumental|lyrics?|lyrical|official|music\s*video|audio|visualizer|live|acoustic|remix|edit|extended|remaster(?:ed)?|cover|loop|1\s*hour|hd|hq|4k|feat\.?[^)\]\}]*|ft\.?[^)\]\}]*)[^)\]\}]*[\)\]\}]?/gi, "")
+    .replace(/\s*[-–—|]\s*(?:slowed|reverb|sped\s*up|nightcore|8d|karaoke|lyrics?|official|live|acoustic|remix|cover|remaster(?:ed)?|loop|1\s*hour).*$/i, "")
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function primaryArtist(artist?: string): string {
+  if (!artist) return "";
+  return artist
+    .toLowerCase()
+    .split(/\s*(?:,|&|\band\b|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|×|\bx\b)\s*/i)[0]
+    .replace(/\b(?:official|vevo|topic|music|records|channel)\b/gi, "")
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function baseSongKey(title?: string, artist?: string): string {
+  const bt = baseTitle(title);
+  const pa = primaryArtist(artist);
+  if (!bt && !pa) return "";
+  return `${bt}|${pa}`;
+}
+
+function isUnwantedDerivative(seedTitle: string, candTitle: string): boolean {
+  const s = (seedTitle || "").toLowerCase();
+  const c = (candTitle || "").toLowerCase();
+  return DERIVATIVE_TAGS.some((tag) => c.includes(tag) && !s.includes(tag));
+}
+
+function filterVibeCandidates(songs: Song[], seed?: Song | null): Song[] {
+  const seedTitle = seed?.title || "";
+  const seedArtist = seed?.artist || "";
+  const seedBase = baseTitle(seedTitle);
+  const seedKey = baseSongKey(seedTitle, seedArtist);
+  const seenKeys = new Set<string>(seedKey && seedKey !== "|" ? [seedKey] : []);
+
+  return songs.filter((cand) => {
+    if (!cand?.videoId) return false;
+    if (seedTitle && isUnwantedDerivative(seedTitle, cand.title || "")) return false;
+    const candBase = baseTitle(cand.title);
+    const candKey = baseSongKey(cand.title, cand.artist);
+    // Drop exact same core song as seed (different YouTube upload / lyric / live edit)
+    if (seedBase && candBase && seedBase === candBase && (seedBase.split(" ").length >= 2 || seedBase.length >= 8 || primaryArtist(seedArtist) === primaryArtist(cand.artist))) {
+      return false;
+    }
+    if (candKey && candKey !== "|" && seenKeys.has(candKey)) return false;
+    if (candKey && candKey !== "|") seenKeys.add(candKey);
+    return true;
+  });
+}
+
+async function resolveRadioTracks(
+  seedVideoId: string,
+  history: string[],
+  seedSong?: Song | null,
+): Promise<Song[] | null> {
+  // Prefer browser-side related tracks (filtered through our anti-clone and
+  // derivative-version filter so clones/slowed/loops never leak in).
   const browser = await resolveRelatedOnBrowser(seedVideoId, history);
-  if (browser.length > 0) return browser;
+  const filteredBrowser = filterVibeCandidates(browser, seedSong);
+  if (filteredBrowser.length > 0) return filteredBrowser;
 
   try {
     const token = useAuthStore.getState().token;
-    const excludeParam = history.length > 0 ? `&exclude=${history.join(",")}` : "";
+    const parts: string[] = ["limit=20"];
+    if (history.length > 0) parts.push(`exclude=${history.join(",")}`);
+    if (seedSong?.title) parts.push(`title=${encodeURIComponent(seedSong.title)}`);
+    if (seedSong?.artist) parts.push(`artist=${encodeURIComponent(seedSong.artist)}`);
+    if (seedSong?.duration) parts.push(`duration=${Math.round(seedSong.duration)}`);
     const data = await apiFetch<{ songs: Song[] }>(
-      `/radio/${seedVideoId}?limit=20${excludeParam}`,
+      `/radio/${seedVideoId}?${parts.join("&")}`,
       { token },
     );
-    return data?.songs ?? [];
+    return filterVibeCandidates(data?.songs ?? [], seedSong);
   } catch {
-    // Server unreachable / errored — surface as an empty result.
     return null;
   }
 }

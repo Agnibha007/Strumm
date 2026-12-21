@@ -179,8 +179,16 @@ export default function ReplayPage() {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center text-center max-w-md mx-auto p-6 gap-4">
         <Trophy className="w-12 h-12 text-primary opacity-50" />
-        <h3 className="font-editorial text-2xl text-text font-bold">Your Replay is warming up</h3>
-        <p className="text-sm text-muted">{error || "Listen to songs to discover your Sound DNA"}</p>
+        <h1 className="font-editorial text-2xl text-text font-bold">Replay</h1>
+        <p className="text-sm text-muted">Listen to a few songs to unlock your Sound DNA and shareable Replay card.</p>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("strumm:focus-search"))}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-text text-background text-xs font-semibold hover:bg-primary hover:text-[var(--text-on-primary)] transition cursor-pointer"
+        >
+          Browse music
+        </button>
+        {error && <p className="text-xs text-[var(--danger)]">{error}</p>}
         <button
           onClick={handleRecalculateLive}
           disabled={recalculating}

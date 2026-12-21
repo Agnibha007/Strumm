@@ -412,4 +412,25 @@ describe("fetchMoreRadio", () => {
       { token: "mock-token" },
     );
   });
+
+  it("drops same-song clones and unwanted derivative versions from radio results", async () => {
+    const queue = [{ ...makeSong("seed1"), title: "Let It Happen", artist: "Tame Impala" }];
+    const { actions, state } = createMockStore({
+      isRadio: true,
+      radioSeed: "seed1",
+      queue,
+      currentSong: queue[0],
+      radioHistory: ["seed1"],
+    });
+
+    resolveRelatedMock.mockResolvedValue([
+      { videoId: "clone1", title: "Let It Happen (Official Video)", artist: "Tame Impala", thumbnail: "", duration: 467 },
+      { videoId: "deriv1", title: "Borderline (Slowed + Reverb)", artist: "LoFi Edits", thumbnail: "", duration: 300 },
+      { videoId: "deriv2", title: "New Person (1 Hour Loop)", artist: "Loop Channel", thumbnail: "", duration: 3600 },
+      { videoId: "ok1", title: "The Less I Know The Better", artist: "Tame Impala", thumbnail: "", duration: 216 },
+    ]);
+
+    await actions.fetchMoreRadio();
+    expect(state.queue.map((s: Song) => s.videoId)).toEqual(["seed1", "ok1"]);
+  });
 });

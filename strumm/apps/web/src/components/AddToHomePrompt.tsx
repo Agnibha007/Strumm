@@ -142,7 +142,7 @@ export default function AddToHomePrompt() {
             <button
               type="button"
               onClick={install}
-              className="px-3 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold flex items-center gap-2"
+              className="px-3 py-2 rounded-lg bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold flex items-center gap-2"
             >
               <Download className="w-3.5 h-3.5" />
               Add to Home Screen

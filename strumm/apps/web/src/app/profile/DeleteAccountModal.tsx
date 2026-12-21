@@ -101,7 +101,7 @@ export default function DeleteAccountModal({ isOpen, deleting, onClose, onConfir
               <button
                 onClick={handleConfirm}
                 disabled={confirmationInput.trim().toUpperCase() !== "DELETE" || deleting}
-                className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg transition cursor-pointer select-none disabled:opacity-30 disabled:cursor-not-allowed"
+                className="flex-1 py-2.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg transition cursor-pointer select-none disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 {deleting ? "Deleting..." : "Confirm Delete"}
               </button>

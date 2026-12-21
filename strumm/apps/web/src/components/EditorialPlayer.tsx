@@ -4,8 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import { usePlayerStore } from "web/store/usePlayerStore";
 import { useThemeStore } from "web/store/useThemeStore";
 import { useAuthStore } from "web/store/useAuthStore";
-import { Play, Pause, SkipForward, SkipBack, Shuffle, Repeat, Volume2, ListMusic, Maximize, Heart, Trash2, ChevronUp, ChevronDown, Loader2, Clock } from "lucide-react";
-import { motion, AnimatePresence, Reorder } from "framer-motion";
+import {
+  Play,
+  Pause,
+  SkipForward,
+  SkipBack,
+  Shuffle,
+  Repeat,
+  Volume2,
+  ListMusic,
+  Maximize2,
+  Heart,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  Loader2,
+  Clock,
+  RotateCcw,
+  RotateCw,
+  X,
+} from "lucide-react";
+import { Reorder } from "framer-motion";
 import dynamic from "next/dynamic";
 import { authFetch } from "web/lib/auth-client";
 import { apiUrl, cleanText } from "web/lib/api";
@@ -19,35 +38,33 @@ import SeekBar from "./player/SeekBar";
 
 const FullscreenPlayerOverlay = dynamic(() => import("./FullscreenPlayerOverlay"), {
   loading: () => (
-    <div className="fixed inset-0 bg-background/90 z-[90] flex flex-col items-center justify-center gap-2">
-      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+    <div className="fixed inset-0 bg-background z-[90] flex flex-col items-center justify-center gap-2">
+      <Loader2 className="w-6 h-6 animate-spin text-primary" />
     </div>
   ),
   ssr: false,
 });
 
+const PODCAST_SPEEDS = [1, 1.25, 1.5, 2];
+
 export default function EditorialPlayer() {
-  // Granular selectors to minimize re-renders:
-  // currentTime changes every 250ms — isolate it from other state
   const currentTime = usePlayerStore((s) => s.currentTime);
   const setCurrentTime = usePlayerStore((s) => s.setCurrentTime);
   const duration = usePlayerStore((s) => s.duration);
 
-  // Static/rarely-changing state
   const currentSong = usePlayerStore((s) => s.currentSong);
   const queue = usePlayerStore((s) => s.queue);
   const currentIndex = usePlayerStore((s) => s.currentIndex);
   const repeatMode = usePlayerStore((s) => s.repeatMode);
   const isShuffle = usePlayerStore((s) => s.isShuffle);
   const podcastMode = usePlayerStore((s) => s.podcastMode);
+  const playbackRate = usePlayerStore((s) => s.playbackRate);
   const playerError = usePlayerStore((s) => s.playerError);
   const isPlayerLoading = usePlayerStore((s) => s.isPlayerLoading);
 
-  // Frequently-changing derived state
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const volume = usePlayerStore((s) => s.volume);
 
-  // Actions (stable references — safe to batch)
   const playerRef = usePlayerStore((s) => s.playerRef);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const next = usePlayerStore((s) => s.next);
@@ -55,10 +72,11 @@ export default function EditorialPlayer() {
   const setVolume = usePlayerStore((s) => s.setVolume);
   const setShuffle = usePlayerStore((s) => s.setShuffle);
   const setRepeatMode = usePlayerStore((s) => s.setRepeatMode);
+  const setPlaybackRate = usePlayerStore((s) => s.setPlaybackRate);
 
   const { token } = useAuthStore();
-
   const { isAnimated } = useThemeStore();
+
   const [showQueue, setShowQueue] = useState(false);
   const [, setIsFullscreen] = useState(false);
   const [showFullscreenMenu, setShowFullscreenMenu] = useState(false);
@@ -85,6 +103,24 @@ export default function EditorialPlayer() {
     showFullscreenMenuRef.current = showFullscreenMenu;
   }, [showFullscreenMenu]);
 
+  // Global keyboard shortcuts: Space toggles playback outside inputs, Escape closes queue
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (document.activeElement?.tagName || "").toUpperCase();
+      const isEditable = (document.activeElement as HTMLElement | null)?.isContentEditable;
+      if (e.code === "Space" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && tag !== "BUTTON" && tag !== "A" && !isEditable) {
+        if (usePlayerStore.getState().currentSong) {
+          e.preventDefault();
+          usePlayerStore.getState().togglePlay();
+        }
+      } else if (e.key === "Escape" && showQueue) {
+        setShowQueue(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showQueue]);
+
   const openFullscreenPlayer = async () => {
     setShowFullscreenMenu(true);
     try {
@@ -92,7 +128,7 @@ export default function EditorialPlayer() {
         await document.documentElement.requestFullscreen();
       }
     } catch {
-      // Fullscreen API unavailable (e.g. iOS Safari); the in-page overlay still opens.
+      // Fullscreen API unavailable; in-page overlay still opens.
     }
   };
 
@@ -123,13 +159,7 @@ export default function EditorialPlayer() {
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
   }, []);
 
-  // Listening-time tracking: media-position deltas (not wall-clock ticks).
-  // The old setInterval counter undercounted badly when browsers throttle or
-  // suspend timers for background tabs / locked screens (a 4-minute song could
-  // report ~1 minute). The playing element's timeupdate events still fire the
-  // store's currentTime while audio plays, so we accumulate how far playback
-  // actually advanced, ignore seeks/stalls, flush in 30s batches, and retry
-  // failed flushes via a persisted queue keyed by idempotent eventIds.
+  // Listening-time tracking
   useEffect(() => {
     let tracker: ListeningTracker | null = null;
 
@@ -157,14 +187,12 @@ export default function EditorialPlayer() {
               title: cleanText(event.song.title || "", 160) || "Unknown Title",
               artist: cleanText(event.song.artist || "", 160) || "Unknown Artist",
               thumbnail: cleanText(event.song.thumbnail || "", 500),
-              duration: Math.round(event.song.duration) || 180
+              duration: Math.round(event.song.duration) || 180,
             },
-            listenDuration: event.seconds
-          })
+            listenDuration: event.seconds,
+          }),
         });
         if (response.status === 422 || response.status === 400) {
-          // Permanent validation rejection: acknowledge so the unprocessable event
-          // leaves the queue instead of wedging future valid events in an infinite loop.
           const detail = await response.json().catch(() => null);
           console.warn("[play-event] rejected by server:", detail?.detail ?? detail ?? response.status);
           return true;
@@ -230,7 +258,7 @@ export default function EditorialPlayer() {
         try {
           window.localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(events));
         } catch {
-          // storage full / unavailable — the in-memory queue still retries
+          // ignore
         }
       },
     });
@@ -248,13 +276,15 @@ export default function EditorialPlayer() {
 
   if (!currentSong) return null;
 
+  const isPodcast = currentSong.videoId.startsWith("podcast-");
+
   const removeSong = (idxToRemove: number) => {
     const newQueue = queue.filter((_, idx) => idx !== idxToRemove);
     let newIndex = currentIndex;
     if (idxToRemove === currentIndex) {
       if (newQueue.length > 0) {
         newIndex = idxToRemove >= newQueue.length ? newQueue.length - 1 : idxToRemove;
-        usePlayerStore.getState().playSong(newQueue[newIndex], newQueue);
+        usePlayerStore.getState().playSong(newQueue[newIndex], newQueue, { preserveRadio: true });
       } else {
         usePlayerStore.setState({ currentSong: null, currentIndex: -1, isPlaying: false, queue: [] });
       }
@@ -271,7 +301,7 @@ export default function EditorialPlayer() {
     const newQueue = [...queue];
     const [removed] = newQueue.splice(fromIdx, 1);
     newQueue.splice(toIdx, 0, removed);
-    
+
     let newIndex = currentIndex;
     if (currentIndex === fromIdx) {
       newIndex = toIdx;
@@ -291,149 +321,317 @@ export default function EditorialPlayer() {
     setCurrentTime(seconds);
   };
 
+  const handleSkipSeconds = (delta: number) => {
+    const target = Math.min(Math.max(0, currentTime + delta), duration || currentTime + Math.max(0, delta));
+    handleSeek(target);
+  };
+
+  const cyclePodcastSpeed = () => {
+    const idx = PODCAST_SPEEDS.indexOf(playbackRate);
+    const nextSpeed = PODCAST_SPEEDS[(idx + 1) % PODCAST_SPEEDS.length];
+    setPlaybackRate(nextSpeed);
+  };
+
+  const speedLabel = `${String(playbackRate).replace(/\.0$/, "")}×`;
+
   return (
     <>
-      <div className="fixed bottom-[64px] md:bottom-0 left-0 md:left-64 right-0 z-40 bg-surface/85 backdrop-blur-2xl border-t-2 border-primary/25 shadow-[0_-18px_50px_-30px_var(--glow)] px-3 sm:px-4 md:px-8 py-3 md:py-4">
-        {/* Mobile thin top playbar. The absolute wrapper keeps SeekBar itself
-            `relative`, so its fill can be positioned without fighting the
-            position utility. */}
-        <div className="absolute top-0 left-0 right-0 h-[4px] md:hidden bg-border/20">
+      <footer
+        aria-label="Now playing controls"
+        className="fixed bottom-16 md:bottom-0 left-0 right-0 z-40 bg-background border-t-2 border-border-strong md:h-[78px]"
+      >
+        {/* Mobile thin top progress bar */}
+        <div className="absolute top-0 left-0 right-0 h-[3px] md:hidden bg-border">
           <SeekBar
             currentTime={currentTime}
             duration={duration}
             onSeek={handleSeek}
             label="Playback position"
             className="h-full w-full bg-transparent"
-            fillClassName="bg-primary shadow-[0_0_16px_var(--glow)]"
+            fillClassName="bg-primary"
           />
         </div>
-        
-        <div className="max-w-7xl flex md:grid md:grid-cols-[minmax(0,1fr)_minmax(280px,1.2fr)_minmax(0,1fr)] items-center justify-between gap-3 md:gap-4">
-          
-          {/* Left: Song details */}
-          <div 
-            className="flex items-center gap-3 md:gap-4 min-w-0 flex-1 md:w-full cursor-pointer md:cursor-auto"
+
+        <div className="flex md:grid md:grid-cols-[minmax(220px,1fr)_minmax(300px,1.4fr)_minmax(240px,1fr)] items-stretch h-full">
+          {/* Left: Track info */}
+          <div
+            className="flex items-center min-w-0 flex-1 md:border-r border-border cursor-pointer md:cursor-auto"
             onClick={() => {
               if (window.innerWidth < 768) {
                 openFullscreenPlayer();
               }
             }}
           >
-            <motion.div 
-              animate={isAnimated && isPlaying ? { rotate: 360 } : {}}
-              transition={isAnimated && isPlaying ? { repeat: Infinity, duration: 15, ease: "linear" } : {}}
-              className="w-11 h-11 md:w-12 md:h-12 rounded-full overflow-hidden border border-border/80 flex-shrink-0 relative shadow-lg bg-surface-elevated"
-            >
-              <SongArtwork song={currentSong} className="w-full h-full" quality={ARTWORK_QUALITY_LOW} />
-              <div className="absolute inset-4 rounded-full bg-background border border-border/40" /> {/* Vinyl hole effect */}
-            </motion.div>
-            
-            <div className="min-w-0 flex-1 overflow-hidden pr-2">
-              <h4 className="font-editorial text-text text-base leading-tight truncate font-bold w-full">
-                {currentSong.title}
-              </h4>
+            <div className="w-16 h-16 md:w-[76px] md:h-[76px] border-r border-border flex-shrink-0 bg-surface flex items-center justify-center p-2 relative overflow-hidden">
+              <div
+                className={`w-12 h-12 md:w-14 md:h-14 rounded-full overflow-hidden border border-border-strong relative bg-surface-elevated ${
+                  isAnimated ? "animate-[spin_12s_linear_infinite]" : ""
+                }`}
+                style={{ animationPlayState: isAnimated && isPlaying ? "running" : "paused" }}
+              >
+                <SongArtwork song={currentSong} className="w-full h-full object-cover" quality={ARTWORK_QUALITY_LOW} />
+                <div
+                  className="absolute inset-0 m-auto w-3.5 h-3.5 rounded-full bg-background border border-border-strong"
+                  aria-hidden="true"
+                />
+              </div>
+
+              {/* Retro turntable tonearm — swings onto the disc when playing */}
+              <svg
+                viewBox="0 0 76 76"
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+              >
+                <g
+                  style={{
+                    transformOrigin: "64px 12px",
+                    transform: isPlaying ? "rotate(10deg)" : "rotate(-12deg)",
+                    transition: isAnimated ? "transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)" : "none",
+                  }}
+                >
+                  {/* Tonearm shaft */}
+                  <line
+                    x1="64"
+                    y1="12"
+                    x2="58"
+                    y2="46"
+                    stroke="var(--text)"
+                    strokeWidth="2.2"
+                    strokeLinecap="square"
+                  />
+                  {/* Angled headshell & stylus cartridge */}
+                  <line
+                    x1="58"
+                    y1="46"
+                    x2="52"
+                    y2="52"
+                    stroke="var(--primary)"
+                    strokeWidth="3.2"
+                    strokeLinecap="square"
+                  />
+                  {/* Counterweight tail */}
+                  <line
+                    x1="64"
+                    y1="12"
+                    x2="66"
+                    y2="5"
+                    stroke="var(--muted)"
+                    strokeWidth="3"
+                    strokeLinecap="square"
+                  />
+                </g>
+                {/* Pivot mount (stationary) */}
+                <rect
+                  x="59"
+                  y="7"
+                  width="10"
+                  height="10"
+                  fill="var(--background)"
+                  stroke="var(--text)"
+                  strokeWidth="1.5"
+                />
+                <rect x="62.5" y="10.5" width="3" height="3" fill="var(--primary)" />
+              </svg>
+            </div>
+
+            <div className="min-w-0 flex-1 px-3 md:px-4">
+              <div className="text-sm font-semibold text-text leading-tight truncate">
+                {cleanText(currentSong.title || "", 180)}
+              </div>
               {playerError ? (
-                <p className="text-xs text-red-500 font-semibold animate-pulse leading-tight truncate mt-0.5 w-full">
+                <p className="text-xs text-[var(--danger)] font-medium leading-tight truncate mt-0.5">
                   {playerError}
                 </p>
               ) : isPlayerLoading ? (
-                <p className="text-xs text-primary leading-tight truncate mt-0.5 w-full flex items-center gap-1">
+                <p className="text-xs text-primary leading-tight truncate mt-0.5 flex items-center gap-1">
                   <Loader2 className="w-3 h-3 animate-spin" /> Loading...
                 </p>
               ) : (
-                <p className="text-xs text-muted leading-tight truncate mt-0.5 w-full">{currentSong.artist}</p>
+                <p className="text-xs text-muted leading-tight truncate mt-0.5">
+                  {cleanText(currentSong.artist || "", 140)}
+                </p>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (currentSong) toggleLike(currentSong).catch(console.error);
+              }}
+              className={`hidden md:flex w-10 h-10 mr-2 items-center justify-center flex-shrink-0 cursor-pointer transition ${
+                isLiked ? "text-primary" : "text-muted hover:text-text"
+              }`}
+              aria-label={isLiked ? "Unlike this track" : "Like this track"}
+              aria-pressed={isLiked}
+              title={isLiked ? "Unlike" : "Like"}
+            >
+              <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} strokeWidth={1.6} />
+            </button>
           </div>
 
-          {/* Middle: Controls & progress */}
-          <div className="flex flex-col items-center gap-2 flex-shrink-0 md:w-full">
-            <div className="flex items-center justify-center gap-4 sm:gap-5">
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                onClick={() => setShuffle(!isShuffle)}
-                disabled={repeatMode === "one"}
-                aria-label={isShuffle ? "Disable shuffle" : "Enable shuffle"}
-                aria-pressed={isShuffle}
-                title={repeatMode === "one" ? "Turn off Repeat One to use Shuffle" : isShuffle ? "Disable Shuffle" : "Enable Shuffle"}
-                className={`hidden md:block p-1.5 rounded-lg cursor-pointer transition ${repeatMode === "one" ? "opacity-40 cursor-not-allowed text-muted" : isShuffle ? "bg-primary/25 text-primary-hover border border-primary/30 text-glow" : "text-muted hover:text-text border border-transparent"}`}
-              >
-                <Shuffle className="w-3.5 h-3.5" />
-              </motion.button>
-              
-              <motion.button 
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={prev} 
-                aria-label="Previous track"
-                title="Previous Track"
-                className="hidden md:block p-1.5 text-muted hover:text-text cursor-pointer transition"
-              >
-                <SkipBack className="w-4 h-4 fill-current" />
-              </motion.button>
-              
-              <motion.button 
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.92 }}
-                onClick={togglePlay} 
-                aria-label={isPlaying ? "Pause" : "Play"}
-                title={isPlaying ? "Pause" : "Play"}
-                className="p-3.5 bg-primary text-background rounded-2xl cursor-pointer transition shadow-[0_10px_24px_-10px_var(--glow)] border border-primary/60"
-              >
-                {isPlaying ? <Pause className="w-4.5 h-4.5 fill-current" /> : <Play className="w-4.5 h-4.5 fill-current translate-x-0.5" />}
-              </motion.button>
+          {/* Center: Transport & scrubber */}
+          <div className="flex flex-col justify-center gap-1.5 px-3 md:px-5 py-2 md:py-0 md:border-r border-border flex-shrink-0 md:flex-1">
+            <div className="flex items-center justify-center gap-2 sm:gap-3">
+              {!isPodcast && (
+                <button
+                  type="button"
+                  onClick={() => setShuffle(!isShuffle)}
+                  disabled={repeatMode === "one"}
+                  aria-label={isShuffle ? "Disable shuffle" : "Enable shuffle"}
+                  aria-pressed={isShuffle}
+                  title={repeatMode === "one" ? "Turn off Repeat One to use Shuffle" : "Shuffle"}
+                  className={`hidden md:flex w-8 h-8 items-center justify-center cursor-pointer transition ${
+                    repeatMode === "one"
+                      ? "opacity-40 cursor-not-allowed text-muted"
+                      : isShuffle
+                      ? "text-primary"
+                      : "text-muted hover:text-text"
+                  }`}
+                >
+                  <Shuffle className="w-3.5 h-3.5" strokeWidth={1.6} />
+                </button>
+              )}
 
               <button
-                onClick={(e) => { e.stopPropagation(); setShowQueue(!showQueue); }}
-                className="md:hidden p-2 text-muted hover:text-text cursor-pointer transition"
+                type="button"
+                onClick={() => (isPodcast ? handleSkipSeconds(-15) : prev())}
+                aria-label={isPodcast ? "Back 15 seconds" : "Previous track"}
+                title={isPodcast ? "Back 15s" : "Previous"}
+                className="hidden md:flex items-center gap-1 h-8 px-1.5 text-muted hover:text-text cursor-pointer transition"
+              >
+                {isPodcast ? (
+                  <>
+                    <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                    <span className="text-[11px] font-mono tabular-nums">15s</span>
+                  </>
+                ) : (
+                  <SkipBack className="w-4 h-4 fill-current" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={isPlaying ? "Pause" : "Play"}
+                title={isPlaying ? "Pause" : "Play"}
+                className="w-10 h-10 bg-text hover:bg-primary text-background hover:text-[var(--text-on-primary)] flex items-center justify-center cursor-pointer transition"
+              >
+                {isPlaying ? (
+                  <Pause className="w-4 h-4 fill-current" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current translate-x-0.5" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowQueue(!showQueue);
+                }}
+                className="md:hidden w-9 h-9 flex items-center justify-center text-muted hover:text-text cursor-pointer transition"
                 aria-label="Open queue"
                 title="Queue"
               >
-                <ListMusic className="w-4.5 h-4.5" />
+                <ListMusic className="w-4 h-4" strokeWidth={1.6} />
               </button>
-              
-              <motion.button 
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={next} 
-                aria-label="Next track"
-                title="Next Track"
-                className="hidden md:block p-1.5 text-muted hover:text-text cursor-pointer transition"
-              >
-                <SkipForward className="w-4 h-4 fill-current" />
-              </motion.button>
 
               <button
-                onClick={() => setRepeatMode(repeatMode === "none" ? "all" : repeatMode === "all" ? "one" : "none")}
-                title={`Repeat Mode: ${repeatMode === "none" ? "Off" : repeatMode === "all" ? "Repeat All" : "Repeat One"}`}
-                aria-label={`Repeat mode: ${repeatMode === "none" ? "off" : repeatMode === "all" ? "all" : "one"}`}
-                aria-pressed={repeatMode !== "none"}
-                className={`hidden md:block p-1.5 rounded-lg cursor-pointer transition relative ${repeatMode !== "none" ? "bg-primary/25 text-primary-hover border border-primary/30 text-glow" : "text-muted hover:text-text border border-transparent"}`}
+                type="button"
+                onClick={() => (isPodcast ? handleSkipSeconds(30) : next())}
+                aria-label={isPodcast ? "Forward 30 seconds" : "Next track"}
+                title={isPodcast ? "Forward 30s" : "Next"}
+                className="hidden md:flex items-center gap-1 h-8 px-1.5 text-muted hover:text-text cursor-pointer transition"
               >
-                <Repeat className="w-3.5 h-3.5" />
-                {repeatMode === "one" && <span className="absolute text-[8px] font-bold text-primary-hover translate-x-2 -translate-y-2">1</span>}
+                {isPodcast ? (
+                  <>
+                    <span className="text-[11px] font-mono tabular-nums">30s</span>
+                    <RotateCw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  </>
+                ) : (
+                  <SkipForward className="w-4 h-4 fill-current" />
+                )}
               </button>
+
+              {isPodcast ? (
+                <button
+                  type="button"
+                  onClick={cyclePodcastSpeed}
+                  aria-label={`Playback speed ${speedLabel}`}
+                  title="Playback speed"
+                  className="hidden md:flex h-8 px-2 items-center justify-center border border-border text-[11px] font-mono tabular-nums text-text hover:border-border-strong cursor-pointer transition"
+                >
+                  {speedLabel}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setRepeatMode(repeatMode === "none" ? "all" : repeatMode === "all" ? "one" : "none")}
+                  title={`Repeat: ${repeatMode}`}
+                  aria-label={`Repeat mode: ${repeatMode}`}
+                  aria-pressed={repeatMode !== "none"}
+                  className={`hidden md:flex w-8 h-8 items-center justify-center cursor-pointer transition relative ${
+                    repeatMode !== "none" ? "text-primary" : "text-muted hover:text-text"
+                  }`}
+                >
+                  <Repeat className="w-3.5 h-3.5" strokeWidth={1.6} />
+                  {repeatMode === "one" && (
+                    <span className="absolute -top-0.5 right-0 text-[9px] font-mono font-bold text-primary">1</span>
+                  )}
+                </button>
+              )}
             </div>
 
-            {/* Progress scrubber */}
-            <div className="hidden md:flex items-center gap-2 w-full text-[10px] text-muted font-semibold">
-              <span>{formatTime(currentTime)}</span>
+            <div className="hidden md:flex items-center gap-2.5 w-full text-[11px] text-muted font-mono tabular-nums">
+              <span className="w-10 text-right flex-shrink-0">{formatTime(currentTime)}</span>
               <SeekBar
                 currentTime={currentTime}
                 duration={duration}
                 onSeek={handleSeek}
                 label="Playback position"
-                className="flex-1 h-1 hover:h-1.5 bg-border/80 rounded-full transition-all"
-                fillClassName="bg-primary box-glow"
+                className="flex-1 h-1.5 bg-surface border border-border"
+                fillClassName="bg-primary"
               />
-              <span>{formatTime(duration)}</span>
+              <span className="w-10 flex-shrink-0">{formatTime(duration)}</span>
             </div>
           </div>
 
-          {/* Right: Volume & Queue */}
-          <div className="hidden md:flex items-center justify-center md:justify-end gap-3 md:gap-4 w-full">
-            <div className="hidden sm:flex items-center gap-2">
-              <Volume2 className="w-4 h-4 text-muted" />
+          {/* Right: Utility controls */}
+          <div className="hidden md:flex items-center justify-end gap-1.5 px-4">
+            <AddToPlaylistMenu song={currentSong} />
+
+            {sleepTimerDuration && sleepTimerEndTime && (
+              <button
+                type="button"
+                onClick={() => openFullscreenPlayer()}
+                className="px-2 h-8 flex items-center gap-1 border border-primary text-primary text-[11px] font-mono cursor-pointer transition"
+                title={`Sleep timer: ${sleepTimerDuration === "end-of-track" ? "End of track" : `${sleepTimerDuration} min`}`}
+                aria-label="Sleep timer active"
+              >
+                <Clock className="w-3.5 h-3.5" strokeWidth={1.6} />
+                <span>{sleepTimerDuration === "end-of-track" ? "End" : `${sleepTimerDuration}m`}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowQueue(!showQueue)}
+              title={showQueue ? "Hide queue" : "Show queue"}
+              aria-label={showQueue ? "Hide queue" : "Show queue"}
+              aria-expanded={showQueue}
+              className={`h-8 px-2.5 border text-xs font-medium flex items-center gap-1.5 cursor-pointer transition ${
+                showQueue
+                  ? "bg-text text-background border-text"
+                  : "border-border text-muted hover:text-text hover:border-border-strong"
+              }`}
+            >
+              <ListMusic className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <span className="hidden lg:inline">Queue</span>
+            </button>
+
+            <div className="hidden lg:flex items-center gap-2 pl-2">
+              <Volume2 className="w-3.5 h-3.5 text-muted flex-shrink-0" strokeWidth={1.6} />
               <input
                 type="range"
                 min="0"
@@ -442,178 +640,153 @@ export default function EditorialPlayer() {
                 value={volume}
                 onChange={(e) => setVolume(parseFloat(e.target.value))}
                 aria-label="Volume"
-                className="w-20 h-1 bg-border/80 rounded-full appearance-none cursor-pointer accent-primary focus:outline-none"
+                className="w-20 h-1 bg-border appearance-none cursor-pointer accent-primary focus:outline-none"
               />
             </div>
-            
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (currentSong) toggleLike(currentSong).catch(console.error);
-              }}
-              className={`p-2 rounded hover:bg-surface-elevated cursor-pointer transition ${isLiked ? "text-primary text-glow" : "text-muted hover:text-text"}`}
-              aria-label={isLiked ? "Unlike this track" : "Like this track"}
-              aria-pressed={isLiked}
-              title={isLiked ? "Unlike" : "Like"}
-            >
-              <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
-            </button>
-
-            <AddToPlaylistMenu song={currentSong} />
-
-            {/* Sleep Timer Indicator */}
-            {sleepTimerDuration && sleepTimerEndTime && (
-              <div className="relative">
-                <button
-                  onClick={() => openFullscreenPlayer()}
-                  className="p-2 rounded hover:bg-surface-elevated cursor-pointer transition text-primary text-glow"
-                  title={`Sleep timer: ${sleepTimerDuration === "end-of-track" ? "End of track" : `${sleepTimerDuration} min`}`}
-                >
-                  <Clock className="w-4 h-4 animate-pulse" />
-                </button>
-                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-background text-[8px] font-bold rounded-full flex items-center justify-center">
-                  {sleepTimerDuration === "end-of-track" ? "♪" : String(sleepTimerDuration).slice(-1)}
-                </span>
-              </div>
-            )}
 
             <button
+              type="button"
               onClick={() => openFullscreenPlayer()}
-              className="p-2 rounded hover:bg-surface-elevated cursor-pointer transition text-muted hover:text-text"
-              aria-label="Open fullscreen player"
-              title="Fullscreen Mode"
+              className="w-8 h-8 flex items-center justify-center text-muted hover:text-text border border-transparent hover:border-border cursor-pointer transition ml-1"
+              aria-label="Expand player"
+              title="Fullscreen player"
             >
-              <Maximize className="w-4 h-4" />
-            </button>
-
-            <button
-              onClick={() => setShowQueue(!showQueue)}
-              title={showQueue ? "Hide Queue" : "Show Queue"}
-              aria-label={showQueue ? "Hide queue" : "Show queue"}
-              aria-expanded={showQueue}
-              className={`p-2 rounded hover:bg-surface-elevated cursor-pointer transition ${showQueue ? "text-primary" : "text-muted hover:text-text"}`}
-            >
-              <ListMusic className="w-4 h-4" />
+              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
           </div>
         </div>
 
-        {/* Queue Drawer overlay */}
-        <AnimatePresence>
-          {showQueue && (
-            <motion.div 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 15 }}
-              transition={{ duration: 0.2 }}
-              className="absolute bottom-28 md:bottom-20 right-3 left-3 md:left-auto md:right-8 reform-panel p-4 md:w-[340px] max-h-[360px] overflow-y-auto shadow-2xl flex flex-col gap-2 border-primary/20"
-            >
-              <div className="border-b border-border/20 pb-2 mb-1 flex justify-between items-center">
-                <h5 className="font-editorial text-text font-bold text-sm">Up Next ({queue.length})</h5>
-                <div className="flex items-center gap-2">
-                  {queue.length > 0 && (
-                    <button
-                      onClick={() => {
-                        if (currentSong) {
-                          usePlayerStore.setState({ queue: [currentSong], currentIndex: 0 });
-                        } else {
-                          usePlayerStore.setState({ queue: [], currentIndex: -1, isPlaying: false });
-                        }
-                      }}
-                      className="text-[10px] uppercase text-red-400 hover:text-red-300 transition cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                  )}
-                  {queue.length > 0 && <span className="text-[10px] text-muted/40">|</span>}
-                  <button onClick={() => setShowQueue(false)} className="text-[10px] uppercase text-muted hover:text-text cursor-pointer">Close</button>
-                </div>
+        {/* Docked right queue panel */}
+        {showQueue && (
+          <aside
+            aria-label="Play queue"
+            className="fixed bottom-[128px] md:bottom-[78px] right-0 left-0 md:left-auto md:w-[360px] max-h-[60vh] md:max-h-[calc(100vh-134px)] bg-background border-t md:border-l border-border-strong flex flex-col z-50"
+          >
+            <div className="px-4 h-12 border-b border-border flex justify-between items-center flex-shrink-0">
+              <div className="flex items-baseline gap-2">
+                <h5 className="font-editorial text-text font-semibold text-sm">Up next</h5>
+                <span className="text-xs font-mono text-muted tabular-nums">{queue.length}</span>
               </div>
-              
-              {queue.length === 0 ? (
-                <p className="text-xs text-muted text-center py-4">Queue is empty</p>
-              ) : (
-                <Reorder.Group
-                  axis="y"
-                  values={queue}
-                  onReorder={(newQueue) => {
-                    if (currentSong) {
-                      const newIndex = newQueue.findIndex((s) => s.videoId === currentSong.videoId);
-                      usePlayerStore.setState({ queue: newQueue, currentIndex: newIndex });
-                    } else {
-                      usePlayerStore.setState({ queue: newQueue });
-                    }
-                  }}
-                  className="flex flex-col gap-2 overflow-y-auto max-h-[280px]"
+              <div className="flex items-center gap-3">
+                {queue.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (currentSong) {
+                        usePlayerStore.setState({ queue: [currentSong], currentIndex: 0 });
+                      } else {
+                        usePlayerStore.setState({ queue: [], currentIndex: -1, isPlaying: false });
+                      }
+                    }}
+                    className="text-xs font-medium text-muted hover:text-primary transition cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowQueue(false)}
+                  aria-label="Close queue"
+                  className="p-1 text-muted hover:text-text cursor-pointer transition"
                 >
-                  {queue.map((s, idx) => (
+                  <X className="w-4 h-4" strokeWidth={1.6} />
+                </button>
+              </div>
+            </div>
+
+            {queue.length === 0 ? (
+              <p className="text-xs text-muted text-center py-8 px-4">Queue is empty.</p>
+            ) : (
+              <Reorder.Group
+                axis="y"
+                values={queue}
+                onReorder={(newQueue) => {
+                  if (currentSong) {
+                    const newIndex = newQueue.findIndex((s) => s.videoId === currentSong.videoId);
+                    usePlayerStore.setState({ queue: newQueue, currentIndex: newIndex });
+                  } else {
+                    usePlayerStore.setState({ queue: newQueue });
+                  }
+                }}
+                className="flex flex-col divide-y divide-border overflow-y-auto flex-1"
+              >
+                {queue.map((s, idx) => {
+                  const isCurrent = currentSong.videoId === s.videoId;
+                  return (
                     <Reorder.Item
                       key={s.videoId}
                       value={s}
-                      className={`flex items-center justify-between p-1.5 rounded transition w-full ${
-                        currentSong.videoId === s.videoId ? "bg-primary/5 text-primary font-semibold" : "hover:bg-background/40"
-                      } cursor-grab active:cursor-grabbing select-none`}
+                      className={`flex items-center justify-between px-3 py-2 w-full cursor-grab active:cursor-grabbing select-none ${
+                        isCurrent ? "bg-surface border-l-2 border-primary" : "hover:bg-surface-hover"
+                      }`}
                     >
                       <button
-                        onClick={() => {
-                          usePlayerStore.getState().playSong(s, queue);
-                        }}
-                        className="flex items-center gap-3 text-left cursor-pointer flex-grow min-w-0 pointer-events-auto"
+                        type="button"
+                        onClick={() => usePlayerStore.getState().playSong(s, queue, { preserveRadio: true })}
+                        className="flex items-center gap-2.5 text-left cursor-pointer flex-1 min-w-0"
                       >
-                        <SongArtwork song={s} className="w-7 h-7 rounded flex-shrink-0" quality={ARTWORK_QUALITY_THUMBNAIL} />
+                        <SongArtwork song={s} className="w-8 h-8 border border-border flex-shrink-0" quality={ARTWORK_QUALITY_THUMBNAIL} />
                         <div className="min-w-0 flex-1">
-                          <div className="text-[11px] text-text truncate leading-tight">{s.title}</div>
-                          <div className="text-[9px] text-muted truncate">{s.artist}</div>
+                          <div className={`text-xs font-medium truncate ${isCurrent ? "text-primary" : "text-text"}`}>
+                            {cleanText(s.title || "", 120)}
+                          </div>
+                          <div className="text-[11px] text-muted truncate">{cleanText(s.artist || "", 100)}</div>
                         </div>
                       </button>
-                      <div className="flex items-center gap-1 flex-shrink-0 ml-2 pointer-events-auto">
+                      <div className="flex items-center gap-0.5 flex-shrink-0 ml-2">
                         <button
+                          type="button"
                           disabled={idx === 0}
-                          onClick={(e) => { e.stopPropagation(); moveSong(idx, idx - 1); }}
-                          className="p-1 rounded hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer transition text-muted hover:text-text"
-                          title="Move Up"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            moveSong(idx, idx - 1);
+                          }}
+                          className="p-1 hover:bg-surface disabled:opacity-25 cursor-pointer transition text-muted hover:text-text"
+                          aria-label={`Move ${s.title} up`}
+                          title="Move up"
                         >
-                          <ChevronUp className="w-3 h-3" />
+                          <ChevronUp className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          type="button"
                           disabled={idx === queue.length - 1}
-                          onClick={(e) => { e.stopPropagation(); moveSong(idx, idx + 1); }}
-                          className="p-1 rounded hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer transition text-muted hover:text-text"
-                          title="Move Down"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            moveSong(idx, idx + 1);
+                          }}
+                          className="p-1 hover:bg-surface disabled:opacity-25 cursor-pointer transition text-muted hover:text-text"
+                          aria-label={`Move ${s.title} down`}
+                          title="Move down"
                         >
-                          <ChevronDown className="w-3 h-3" />
+                          <ChevronDown className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={(e) => { e.stopPropagation(); removeSong(idx); }}
-                          className="p-1 rounded hover:bg-red-500/10 cursor-pointer transition text-muted hover:text-red-400"
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeSong(idx);
+                          }}
+                          className="p-1 hover:bg-surface cursor-pointer transition text-muted hover:text-primary"
+                          aria-label={`Remove ${s.title} from queue`}
                           title="Remove"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </Reorder.Item>
-                  ))}
-                </Reorder.Group>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Fullscreen Player Menu */}
-      <AnimatePresence>
-        {showFullscreenMenu && (
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
-            transition={{ type: "spring", duration: 0.4, bounce: 0.12 }}
-            className="fixed inset-0 z-[9999]"
-          >
-            <FullscreenPlayerOverlay onClose={closeFullscreenPlayer} />
-          </motion.div>
+                  );
+                })}
+              </Reorder.Group>
+            )}
+          </aside>
         )}
-      </AnimatePresence>
+      </footer>
+
+      {showFullscreenMenu && (
+        <div className="fixed inset-0 z-[9999]">
+          <FullscreenPlayerOverlay onClose={closeFullscreenPlayer} />
+        </div>
+      )}
     </>
   );
 }

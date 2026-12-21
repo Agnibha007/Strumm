@@ -96,6 +96,45 @@ describe("playSongAndContinue", () => {
     expect(state.currentTime).toBe(0);
     expect(state.duration).toBe(0);
   });
+  it("stops radio mode when starting a playlist or explicit context queue", () => {
+    usePlayerStore.setState({
+      isRadio: true,
+      isRadioLoading: true,
+      radioSeed: "old-search-track",
+      radioSession: "radio_old",
+      radioHistory: ["old-search-track", "related-1"],
+    });
+
+    usePlayerStore.getState().playSong(OTHER_1, [OTHER_1, OTHER_2]);
+
+    const state = usePlayerStore.getState();
+    expect(state.isRadio).toBe(false);
+    expect(state.isRadioLoading).toBe(false);
+    expect(state.radioSeed).toBeNull();
+    expect(state.radioSession).toBeNull();
+    expect(state.radioHistory).toEqual([]);
+    expect(state.queue.map((s) => s.videoId)).toEqual(["other1", "other2"]);
+  });
+
+  it("keeps radio mode active when switching tracks inside the existing queue", () => {
+    const queue = [PICKED, OTHER_1, OTHER_2];
+    usePlayerStore.setState({
+      queue,
+      currentSong: PICKED,
+      currentIndex: 0,
+      isRadio: true,
+      radioSeed: "picked",
+      radioSession: "radio_picked",
+      radioHistory: ["picked"],
+    });
+
+    usePlayerStore.getState().playSong(OTHER_1, queue, { preserveRadio: true });
+
+    const state = usePlayerStore.getState();
+    expect(state.isRadio).toBe(true);
+    expect(state.radioSeed).toBe("picked");
+    expect(state.currentSong?.videoId).toBe("other1");
+  });
 });
 
 describe("listening-room playback commands", () => {

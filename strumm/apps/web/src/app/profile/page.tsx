@@ -480,12 +480,12 @@ function ProfilePageContent() {
     <div className="space-y-10 max-w-5xl soft-enter">
       {/* Header */}
       <header className="reform-panel p-6 sm:p-8">
-        <span className="reform-chip">Curation Passport</span>
-        <h2 className="reform-heading-xl text-text mt-3">
-          {isOwnProfile ? <>Strumm <span className="text-primary">Passport</span></> : <>{displayedUser.displayName}&apos;s <span className="text-primary">Passport</span></>}
-        </h2>
-        <p className="mt-3 text-sm sm:text-base text-muted font-medium max-w-2xl">
-          Your listening identity, achievements, and taste profile — amplified.
+        <span className="reform-chip">Identity</span>
+        <h1 className="reform-heading-xl text-text mt-3">
+          {isOwnProfile ? "Profile" : `${displayedUser.displayName}'s Profile`}
+        </h1>
+        <p className="mt-3 text-sm text-muted max-w-2xl">
+          Your listening identity, badges, and taste profile.
         </p>
       </header>
 
@@ -574,7 +574,7 @@ function ProfilePageContent() {
                   <button
                     disabled={socialLoading}
                     onClick={handleSendRequest}
-                    className="w-full px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg transition cursor-pointer select-none"
+                    className="w-full px-4 py-2 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg transition cursor-pointer select-none"
                   >
                     {socialLoading ? "Processing..." : "Add to Circle"}
                   </button>

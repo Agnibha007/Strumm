@@ -279,7 +279,50 @@ def _access_token(*, sub=USER_ID, expires_delta=None) -> str:
 
 
 @pytest.mark.asyncio
+async def test_signup_requires_valid_captcha():
+    db = _make_db()
+    async with _client(db) as c:
+        resp = await c.post("/auth/signup", json={
+            "email": EMAIL, "username": USERNAME, "displayName": "Test User",
+            "password": PASSWORD,
+        })
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["success"] is False
+    assert "verification" in body["error"].lower()
+    assert db["otps"].docs == []
+
+
+@pytest.mark.asyncio
+async def test_captcha_endpoint_and_replay_protection():
+    from app.services.captcha import create_captcha, verify_captcha
+    import base64, re
+
+    async with _client(_make_db()) as c:
+        resp = await c.get("/auth/captcha")
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["token"]
+    assert data["image"].startswith("data:image/svg+xml;base64,")
+
+    svg = base64.b64decode(data["image"].split(",", 1)[1]).decode("utf-8")
+    code = "".join(re.findall(r">([A-Z0-9])</text>", svg))
+    assert len(code) == 5
+
+    ok, err = verify_captcha(data["token"], "WRONG")
+    assert not ok and err
+
+    ok, err = verify_captcha(data["token"], code.lower())
+    assert ok and err == ""
+
+    # Single-use replay must fail
+    ok, err = verify_captcha(data["token"], code)
+    assert not ok and "already used" in err.lower()
+
+
+@pytest.mark.asyncio
 async def test_signup_returns_generic_success_and_stores_otp(monkeypatch):
+    monkeypatch.setattr("app.services.captcha.verify_captcha", lambda t, a: (True, ""))
     monkeypatch.setattr("app.routes.auth.generate_otp", lambda: "123456")
     db = _make_db()
     async with _client(db) as c:
@@ -299,6 +342,7 @@ async def test_signup_returns_generic_success_and_stores_otp(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_signup_dev_otp_only_echoed_when_explicitly_enabled(monkeypatch):
+    monkeypatch.setattr("app.services.captcha.verify_captcha", lambda t, a: (True, ""))
     monkeypatch.setattr("app.routes.auth.generate_otp", lambda: "123456")
     monkeypatch.setenv("EXPOSE_DEV_OTP", "true")
     db = _make_db()
@@ -321,6 +365,7 @@ async def test_signup_dev_otp_only_echoed_when_explicitly_enabled(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_signup_rejects_duplicate_email(monkeypatch):
+    monkeypatch.setattr("app.services.captcha.verify_captcha", lambda t, a: (True, ""))
     db = _make_db(users=FakeCollection([_user_doc()]))
     async with _client(db) as c:
         resp = await c.post("/auth/signup", json={
@@ -334,6 +379,7 @@ async def test_signup_rejects_duplicate_email(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_signup_rejects_taken_username(monkeypatch):
+    monkeypatch.setattr("app.services.captcha.verify_captcha", lambda t, a: (True, ""))
     db = _make_db(users=FakeCollection([_user_doc()]))
     async with _client(db) as c:
         resp = await c.post("/auth/signup", json={
@@ -347,6 +393,7 @@ async def test_signup_rejects_taken_username(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_signup_rejects_weak_password(monkeypatch):
+    monkeypatch.setattr("app.services.captcha.verify_captcha", lambda t, a: (True, ""))
     db = _make_db()
     async with _client(db) as c:
         resp = await c.post("/auth/signup", json={

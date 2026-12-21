@@ -2,30 +2,43 @@
 
 import { useThemeStore } from "web/store/useThemeStore";
 import { ThemeType } from "@strumm/types";
-import { Sparkles, Image, Check, Palette } from "lucide-react";
+import { Image, Check, Palette } from "lucide-react";
+
+export const STRUMM_THEMES: Array<{
+  name: ThemeType;
+  label: string;
+  desc: string;
+  bg: string;
+  accent: string;
+  border: string;
+}> = [
+  { name: "Obsidian", label: "Signal (Obsidian)", desc: "High-contrast dark ground with vermilion accent.", bg: "#0A0A0A", accent: "#FF3B1F", border: "#2A2A2A" },
+  { name: "Paper", label: "Paper", desc: "Warm newsprint light mode with deep crimson accent.", bg: "#F2F0EA", accent: "#B82A15", border: "#CFCBC1" },
+  { name: "Aurora", label: "Acid (Aurora)", desc: "Olive-black surface with electric lime accent.", bg: "#0C0D0A", accent: "#B8FF3C", border: "#2D3328" },
+  { name: "Ocean Drive", label: "Cobalt (Ocean Drive)", desc: "Slate-dark ground with crisp cobalt accent.", bg: "#0A0C10", accent: "#4D7CFF", border: "#2A3140" },
+  { name: "Monochrome", label: "Monochrome", desc: "Pure neutral black, silver, and white.", bg: "#080808", accent: "#D4D4D8", border: "#303036" },
+  { name: "Black Cherry", label: "Black Cherry", desc: "Dark espresso-red base with sharp rose accent.", bg: "#0A0607", accent: "#FF3B64", border: "#3A2228" },
+  { name: "Vinyl Classic", label: "Vinyl Classic", desc: "Warm charcoal ground with amber accent.", bg: "#0B0907", accent: "#FFB347", border: "#382F26" },
+  { name: "Cyberpunk", label: "Cyberpunk", desc: "Near-black ground with stark yellow accent.", bg: "#08080A", accent: "#FAFF00", border: "#2F2F3A" },
+  { name: "Sunset Blvd", label: "Sunset Blvd", desc: "Deep plum-black with gold accent.", bg: "#0C0810", accent: "#FFB000", border: "#3B284C" },
+  { name: "Sage Forest", label: "Sage Forest", desc: "Pine-black ground with muted mint accent.", bg: "#080B09", accent: "#9AE6B4", border: "#2C3831" },
+  { name: "Midnight Amethyst", label: "Midnight Amethyst", desc: "Deep violet ground with bright lavender accent.", bg: "#09070D", accent: "#B07CFF", border: "#342B47" },
+  { name: "Custom", label: "Custom", desc: "Pick your own accent and text colors.", bg: "#0A0B0E", accent: "#6C8CFF", border: "#2B3140" },
+];
 
 export default function ThemeSwitcher() {
-  const { currentTheme, setTheme, isAnimated, setAnimated, customImage, setCustomImage, customPrimary, customText, setCustomColors } = useThemeStore();
+  const {
+    currentTheme,
+    setTheme,
+    isAnimated,
+    setAnimated,
+    customImage,
+    setCustomImage,
+    customPrimary,
+    customText,
+    setCustomColors,
+  } = useThemeStore();
   const isCustom = currentTheme === "Custom";
-
-  const themes: Array<{ name: ThemeType; desc: string; preview: string; custom?: boolean }> = [
-    { name: "Obsidian", desc: "High-contrast dark for everyday listening.", preview: "bg-[#050505] border-[#2A2A2A]" },
-    { name: "Black Cherry", desc: "Rich, moody reds for late-night sessions.", preview: "bg-[#080203] border-[#3D1A22]" },
-    { name: "Vinyl Classic", desc: "Warm retro tones for relaxed playback.", preview: "bg-[#070605] border-[#3A3027]" },
-    { name: "Ocean Drive", desc: "Cool neon blues for energetic mixes.", preview: "bg-[#02060C] border-[#163555]" },
-    { name: "Monochrome", desc: "Pure black-and-white, maximum clarity.", preview: "bg-[#000000] border-[#3F3F46]" },
-    { name: "Aurora", desc: "Fresh greens for calm, immersive listening.", preview: "bg-[#010806] border-[#145741]" },
-    { name: "Sunset Blvd", desc: "Warm gold and violet for evening vibes.", preview: "bg-[#09040F] border-[#43245E]" },
-    { name: "Rose Garden", desc: "Soft rose tones for a warm, personal feel.", preview: "bg-[#0C0408] border-[#4A1E36]" },
-    { name: "Cyberpunk", desc: "High-energy neon for bold, loud sessions.", preview: "bg-[#000000] border-[#2F2F3A]" },
-    { name: "Sage Forest", desc: "Earthy greens for focused, mellow listening.", preview: "bg-[#060907] border-[#2D3B32]" },
-    { name: "Midnight Amethyst", desc: "Deep violet for immersive night listening.", preview: "bg-[#040208] border-[#352A52]" },
-    { name: "Glacial Blue", desc: "Crisp icy blues for clean, bright focus.", preview: "bg-[#03060A] border-[#223044]" },
-    { name: "Night Drive", desc: "Cool indigo glow for focused late-night drives.", preview: "bg-[#02040A] border-[#1A2A44]" },
-    { name: "Studio Warmth", desc: "Cozy amber tones for intimate, creative listening.", preview: "bg-[#0A0705] border-[#3A2C1F]" },
-    { name: "Mint Chill", desc: "Fresh teal palette for calm, refreshing sessions.", preview: "bg-[#030807] border-[#1B3A33]" },
-    { name: "Custom", desc: "Your palette — pick colors that match your mood.", preview: "bg-[#0A0C12] border-[#6C8CFF]", custom: true },
-  ];
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -57,7 +70,6 @@ export default function ThemeSwitcher() {
           const ctx = canvas.getContext("2d");
           if (ctx) {
             ctx.drawImage(img, 0, 0, width, height);
-            // Compress image to JPEG at 0.6 quality to fit within localStorage limits
             const dataUrl = canvas.toDataURL("image/jpeg", 0.6);
             setCustomImage(dataUrl);
           }
@@ -70,74 +82,86 @@ export default function ThemeSwitcher() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-border/20 pb-2">
-        <h3 className="font-editorial text-xl text-text flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-primary" />
-          Theme Engine
-        </h3>
+      <div className="border-b border-border pb-3 flex items-baseline justify-between gap-4">
+        <h3 className="font-editorial text-xl text-text">Theme</h3>
+        <span className="text-xs text-muted">{STRUMM_THEMES.length} themes</span>
       </div>
-      <p className="text-[11px] leading-relaxed text-muted mt-1">
-        Select an editorial palette to dress your universe.
-      </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-3.5">
-        {themes.map((t) => (
-          <button
-            key={t.name}
-            onClick={() => setTheme(t.name)}
-            title={`Apply the ${t.name} theme: ${t.desc}`}
-            className={`flex items-start gap-4 p-4 rounded-lg border text-left cursor-pointer transition-all duration-300 ${
-              currentTheme === t.name
-                ? "bg-surface-elevated border-primary/40 box-glow"
-                : "bg-surface border-border/60 hover:border-muted/50"
-            }`}
-          >
-            <div className={`w-8 h-8 rounded-full border ${t.preview} flex-shrink-0 flex items-center justify-center`}>
-              {currentTheme === t.name && <Check className="w-4 h-4 text-primary" />}
-            </div>
-            <div>
-              <div className="font-editorial text-lg leading-none mb-1 text-text">{t.name}</div>
-              <div className="text-xs text-muted leading-tight">{t.desc}</div>
-            </div>
-          </button>
-        ))}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 border-t border-l border-border">
+        {STRUMM_THEMES.map((t) => {
+          const active = currentTheme === t.name;
+          return (
+            <button
+              key={t.name}
+              type="button"
+              onClick={() => setTheme(t.name)}
+              title={`Apply the ${t.name} theme`}
+              aria-pressed={active}
+              className={`flex items-start gap-3 p-4 border-r border-b border-border text-left cursor-pointer transition ${
+                active ? "bg-surface" : "bg-background hover:bg-surface-hover"
+              }`}
+            >
+              <div
+                className="w-8 h-8 flex-shrink-0 border flex items-center justify-center relative"
+                style={{ backgroundColor: t.bg, borderColor: active ? t.accent : t.border }}
+              >
+                <span
+                  className="w-3.5 h-3.5"
+                  style={{ backgroundColor: t.name === "Custom" ? customPrimary : t.accent }}
+                />
+                {active && (
+                  <span
+                    className="absolute -top-1 -right-1 w-3.5 h-3.5 flex items-center justify-center"
+                    style={{ backgroundColor: t.name === "Custom" ? customPrimary : t.accent, color: t.bg }}
+                  >
+                    <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="font-editorial text-sm font-semibold leading-tight text-text mb-1">
+                  {t.label}
+                </div>
+                <div className="text-xs text-muted leading-snug">{t.desc}</div>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {isCustom && (
-        <div className="border border-border/50 bg-background/40 rounded-xl p-5 space-y-5 soft-enter">
-          <div className="flex items-center gap-2 border-b border-border/20 pb-2">
+        <div className="border border-border bg-surface p-5 space-y-4">
+          <div className="flex items-center gap-2 border-b border-border pb-2">
             <Palette className="w-4 h-4 text-primary" />
-            <h3 className="font-editorial text-lg text-text">Custom Palette</h3>
+            <h3 className="font-editorial text-base text-text">Custom palette</h3>
           </div>
-          <p className="text-xs text-muted leading-relaxed -mt-2">
-            Pick any accent and text color from the full 16.7 million-color RGB range. The background stays a translucent glass so your colors pop over the workspace.
+          <p className="text-xs text-muted leading-relaxed">
+            Pick any accent and text color. Changes save locally and apply immediately.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="flex items-center justify-between gap-3 p-3 rounded-lg bg-surface/40 border border-border/60 cursor-pointer">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="flex items-center justify-between gap-3 p-3 bg-background border border-border cursor-pointer">
               <div>
-                <div className="text-sm font-semibold text-text">Accent Color</div>
-                <div className="text-[10px] text-muted font-mono uppercase mt-0.5">{customPrimary}</div>
+                <div className="text-sm font-medium text-text">Accent color</div>
+                <div className="text-xs text-muted font-mono uppercase mt-0.5">{customPrimary}</div>
               </div>
               <input
                 type="color"
                 value={customPrimary}
                 onChange={(e) => setCustomColors({ primary: e.target.value })}
-                className="w-12 h-9 rounded-md border border-border/60 bg-transparent cursor-pointer"
-                title="Choose your accent color (256^3 = 16.7M colors)"
+                className="w-10 h-8 border border-border bg-transparent cursor-pointer"
                 aria-label="Custom accent color"
               />
             </label>
-            <label className="flex items-center justify-between gap-3 p-3 rounded-lg bg-surface/40 border border-border/60 cursor-pointer">
+            <label className="flex items-center justify-between gap-3 p-3 bg-background border border-border cursor-pointer">
               <div>
-                <div className="text-sm font-semibold text-text">Text Color</div>
-                <div className="text-[10px] text-muted font-mono uppercase mt-0.5">{customText}</div>
+                <div className="text-sm font-medium text-text">Text color</div>
+                <div className="text-xs text-muted font-mono uppercase mt-0.5">{customText}</div>
               </div>
               <input
                 type="color"
                 value={customText}
                 onChange={(e) => setCustomColors({ text: e.target.value })}
-                className="w-12 h-9 rounded-md border border-border/60 bg-transparent cursor-pointer"
-                title="Choose your text color"
+                className="w-10 h-8 border border-border bg-transparent cursor-pointer"
                 aria-label="Custom text color"
               />
             </label>
@@ -145,48 +169,57 @@ export default function ThemeSwitcher() {
         </div>
       )}
 
-      <div className="border-t border-border/40 pt-6 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="border-t border-border divide-y divide-border">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-4">
           <div>
-            <h3 className="font-editorial text-lg text-text">Custom Space Backdrop</h3>
-            <p className="text-xs text-muted">Overlay your workspace with personal imagery.</p>
+            <h3 className="font-editorial text-base text-text">Custom backdrop</h3>
+            <p className="text-xs text-muted mt-0.5">Overlay your workspace with a personal image.</p>
           </div>
-          
           <div className="flex items-center gap-3">
-            <label className="py-2 px-4 bg-surface-elevated hover:bg-surface border border-border/80 text-text text-xs rounded-lg flex items-center justify-center gap-2 cursor-pointer transition select-none">
+            <label className="py-2 px-4 bg-background hover:bg-surface-hover border border-border text-text text-xs font-medium flex items-center justify-center gap-2 cursor-pointer transition select-none">
               <Image className="w-3.5 h-3.5 text-primary" />
-              Upload Image
+              Upload image
               <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
             </label>
             {customImage && (
               <button
+                type="button"
                 onClick={() => setCustomImage(null)}
                 className="text-xs text-primary hover:underline cursor-pointer"
               >
-                Reset Image
+                Reset
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border/20 pt-4">
+        <div className="flex items-center justify-between gap-4 py-4">
           <div>
-            <h3 className="font-editorial text-lg text-text flex items-center gap-2">
-              Micro-Animations
-            </h3>
-            <p className="text-xs text-muted">Toggle fluid motions for lower resource consumption.</p>
+            <h3 className="font-editorial text-base text-text">Motion</h3>
+            <p className="text-xs text-muted mt-0.5">Disable transitions to reduce motion and battery use.</p>
           </div>
-          <button
-            onClick={() => setAnimated(!isAnimated)}
-            title={isAnimated ? "Disable fluid animations to save battery and system resources" : "Enable fluid animations for a richer visual experience"}
-            className={`px-4 py-1.5 rounded-lg border text-xs cursor-pointer transition ${
-              isAnimated
-                ? "bg-primary/10 border-primary text-primary"
-                : "bg-surface border-border/80 text-muted"
-            }`}
-          >
-            {isAnimated ? "Enabled" : "Disabled (Battery Saver)"}
-          </button>
+          <div className="inline-flex border border-border">
+            <button
+              type="button"
+              onClick={() => setAnimated(false)}
+              aria-pressed={!isAnimated}
+              className={`px-3 py-1.5 text-xs font-medium cursor-pointer transition ${
+                !isAnimated ? "bg-text text-background" : "bg-background text-muted hover:text-text"
+              }`}
+            >
+              Reduced
+            </button>
+            <button
+              type="button"
+              onClick={() => setAnimated(true)}
+              aria-pressed={isAnimated}
+              className={`px-3 py-1.5 text-xs font-medium border-l border-border cursor-pointer transition ${
+                isAnimated ? "bg-text text-background" : "bg-background text-muted hover:text-text"
+              }`}
+            >
+              Normal
+            </button>
+          </div>
         </div>
       </div>
     </div>

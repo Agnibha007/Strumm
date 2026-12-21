@@ -210,6 +210,17 @@ def get_cached_recommendation(key: str) -> Optional[Any]:
     return _recommendation_cache.get(key)
 
 
+def invalidate_user_recommendations(user_id: str) -> None:
+    """Drop cached Flow/Discovery mixes for a user after likes/skips/listens."""
+    if not user_id:
+        return
+    needle = f":{user_id}"
+    with_keys = list(_recommendation_cache._cache.keys())
+    for k in with_keys:
+        if needle in k:
+            _recommendation_cache.delete(k)
+
+
 # --- Podcast (TTL: 1 h) ---
 
 def cache_podcast(key: str, value: Any) -> None:

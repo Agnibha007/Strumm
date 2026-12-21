@@ -93,7 +93,7 @@ interface PlayerState {
   setCurrentSong: (song: Song | null) => void;
   setQueue: (queue: Song[]) => void;
   addToQueue: (song: Song) => void;
-  playSong: (song: Song, contextQueue?: Song[]) => void;
+  playSong: (song: Song, contextQueue?: Song[], options?: { preserveRadio?: boolean }) => void;
   playSongAndContinue: (song: Song) => void;
   togglePlay: () => void;
   setPlaying: (playing: boolean) => void;
@@ -125,7 +125,7 @@ interface PlayerState {
     setPlaybackRate: (rate: number) => void;
     setPlaybackQuality?: (quality: string) => void;
   } | null;
-  setPlayerRef: (ref: any) => void;
+  setPlayerRef: (ref: any, options?: { preserveVolume?: boolean }) => void;
   // Monotonic seek counter bumped whenever a seek is issued through the player
   // ref, so the listening-time tracker can treat the jump as a seek instead of
   // counting skipped seconds.
@@ -228,7 +228,7 @@ export const usePlayerStore = create<PlayerState>()(
         }
       },
 
-      playSong: (song, contextQueue) => {
+      playSong: (song, contextQueue, options) => {
         const cleaned = cleanSong(song);
         const currentQueue = (contextQueue || get().queue).map(cleanSong);
         const existsInQueue = currentQueue.some((s) => s.videoId === cleaned.videoId);
@@ -239,6 +239,11 @@ export const usePlayerStore = create<PlayerState>()(
         }
 
         const idx = newQueue.findIndex((s) => s.videoId === cleaned.videoId);
+        // Switching to a new explicit context (playlist, album, shuffle, liked
+        // songs, podcast, etc.) must exit radio mode; otherwise AudioEngine
+        // keeps firing fetchMoreRadio() for the old seed and injects outside
+        // tracks straight into the playlist queue.
+        const shouldStopRadio = contextQueue !== undefined && !options?.preserveRadio;
 
         set({
           currentSong: cleaned,
@@ -248,6 +253,15 @@ export const usePlayerStore = create<PlayerState>()(
           currentTime: 0,
           shufflePlayedIds: [], // Reset shuffle history when playing a new song
           pendingNextIndex: null,
+          ...(shouldStopRadio
+            ? {
+                isRadio: false,
+                isRadioLoading: false,
+                radioSeed: null,
+                radioSession: null,
+                radioHistory: [],
+              }
+            : {}),
         });
 
         get().updateMediaSession(cleaned);
@@ -608,7 +622,7 @@ export const usePlayerStore = create<PlayerState>()(
         }
       },
 
-      setPlayerRef: (playerRef) => {
+      setPlayerRef: (playerRef, options) => {
         // Wrap seekTo so every seek (user scrub, next()/prev() jumps, remote
         // state sync) announces itself to listeners — the listening-time
         // tracker uses this to never count skipped seconds as listening.
@@ -623,9 +637,10 @@ export const usePlayerStore = create<PlayerState>()(
               }
             : playerRef;
         set({ playerRef: wrapped });
-        // Set volume and rate immediately upon initialization
+        // Set volume and rate immediately upon initialization unless the caller
+        // (AudioEngine during a crossfade surface swap) owns the live volume.
         if (playerRef) {
-          if (typeof playerRef.setVolume === "function") {
+          if (!options?.preserveVolume && typeof playerRef.setVolume === "function") {
             playerRef.setVolume(Math.round(get().volume * 100));
           }
           if (typeof playerRef.setPlaybackRate === "function") {

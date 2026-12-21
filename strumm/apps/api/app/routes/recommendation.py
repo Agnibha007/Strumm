@@ -191,40 +191,50 @@ async def get_radio(
     video_id: str = Path(..., description="Seed videoId to generate radio from"),
     limit: int = Query(20, ge=5, le=50, description="Number of radio tracks to return"),
     exclude: str = Query("", description="Comma-separated videoIds to exclude (for session-level dedup)"),
+    title: str = Query("", description="Optional seed track title when not yet stored in DB"),
+    artist: str = Query("", description="Optional seed track artist when not yet stored in DB"),
+    duration: int = Query(0, ge=0, description="Optional seed track duration in seconds"),
     current_user: Optional[dict] = Depends(get_current_user),
 ):
-    """Generate an infinite radio stream based on a seed song.
+    """Generate a vibe-matched radio stream based on a seed song.
 
-    Excludes the seed videoId, any videoIds passed in the ``exclude`` param, and
-    recently recommended tracks from the user's ``radio_logs`` (for cross-session
-    freshness).  Logs new recommendations back to ``radio_logs`` when done.
+    Uses ONLY free sources:
+      1. YTMusic watch playlist (related tracks)
+      2. Last.fm ``track.getSimilar`` (auto-enabled when LASTFM_API_KEY is set)
+      3. DB tracks matching seed artist (multi-artist aware)
+      4. YTMusic search fallback by seed title + artist
 
-    Primary source: YTMusic watch playlist (most relevant related tracks).
-    Fallback 1:     Database lookup — songs by the same artist.
-    Fallback 2:     YTMusic search for the seed song title/artist.
-    Fallback 3:     Random database sampling as last resort.
+    Applies strict anti-clone filtering (no same-song reuploads, slowed/reverb,
+    1-hour loops, karaoke, lyric videos, or duplicate base titles) and caps
+    same-artist repeats in the top slots so the vibe flows naturally without
+    playing fundamentally the same song. Blind random DB sampling is disabled.
     """
     try:
         from app.services.ytmusic import call_ytmusic_safe
         from app.services.song_lookup import find_song_in_db
+        from app.services.similarity_service import (
+            canonical_base_song_key,
+            get_track_similar,
+            is_same_song_or_variant,
+            is_unwanted_derivative,
+            primary_artist_key,
+            split_artists,
+        )
         from datetime import datetime, timedelta
 
         database = db.get_db()
         radio_songs: list[dict] = []
 
-        # --- Build exclusion set ---
-        # 1. Always exclude the seed track
+        # --- Build exclusion sets ---
         seen_vids: set[str] = {video_id}
+        seen_base_keys: set[str] = set()
 
-        # 2. Client-provided exclusions (within-session dedup)
         if exclude:
             for vid in exclude.split(","):
                 vid = vid.strip()
                 if vid:
                     seen_vids.add(vid)
 
-        # 3. Cross-session freshness: exclude tracks recommended via radio
-        #    in the last 24 hours for this user
         user_id: Optional[str] = None
         if current_user:
             user_id = current_user.get("id")
@@ -239,120 +249,158 @@ async def get_radio(
                 except Exception:
                     pass
 
-        # Look up seed song up front so fallbacks have access to title/artist
         seed_song = await find_song_in_db(video_id)
+        seed_title = sanitize_text(title, max_length=200) or (seed_song or {}).get("title") or ""
+        seed_artist = sanitize_text(artist, max_length=200) or (seed_song or {}).get("artist") or ""
+        if seed_title or seed_artist:
+            seed_base = canonical_base_song_key(seed_title, seed_artist)
+            if seed_base and seed_base != "|":
+                seen_base_keys.add(seed_base)
+
+        def _accept_candidate(item: dict) -> bool:
+            vid = item.get("videoId")
+            cand_title = str(item.get("title") or "").strip()
+            cand_artist = str(item.get("artist") or "Unknown Artist").strip()
+            if not vid or vid in seen_vids or str(vid).startswith("podcast-"):
+                return False
+            # Filter same-song clones / unwanted derivatives whenever seed metadata is known
+            if seed_title and is_same_song_or_variant(seed_title, seed_artist, cand_title, cand_artist):
+                return False
+            if seed_title and is_unwanted_derivative(seed_title, cand_title):
+                return False
+            bk = canonical_base_song_key(cand_title, cand_artist)
+            if bk and bk != "|" and bk in seen_base_keys:
+                return False
+            seen_vids.add(vid)
+            if bk and bk != "|":
+                seen_base_keys.add(bk)
+            radio_songs.append(item)
+            return True
 
         # ------------------------------------------------------------------
-        # Primary source: YTMusic watch playlist
+        # Source 1: Last.fm similar tracks (free key, optional)
         # ------------------------------------------------------------------
-        watch = await asyncio.to_thread(lambda: call_ytmusic_safe(
-            "get_watch_playlist",
-            videoId=video_id,
-            limit=limit
-        ))
-
-        if watch and watch.get("tracks"):
-            tracks = watch["tracks"]
-            for track in tracks:
-                vid = track.get("videoId")
-                if not vid or vid in seen_vids:
-                    continue
-                seen_vids.add(vid)
-
-                # Fresh provider metadata → normalize at the emission boundary.
-                # The authoritative ``artists`` list (if present) is preserved.
-                display = normalize_song_display(track)
-
-                title = display.get("title") or track.get("title", "Unknown")
-                artist = display.get("artist") or "Unknown Artist"
-                duration = track.get("length") or 200
-                thumbnails = track.get("thumbnail", [])
-                thumbnail = thumbnails[-1].get("url", "") if thumbnails else (
-                    f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"
-                )
-
-                radio_songs.append({
-                    "videoId": vid,
-                    "title": title,
-                    "artist": artist,
-                    "thumbnail": thumbnail,
-                    "duration": duration
-                })
-
-        # ------------------------------------------------------------------
-        # Fallback 1: Database — songs by the same artist
-        # ------------------------------------------------------------------
-        if not radio_songs and seed_song:
-            seed_artist = seed_song.get("artist", "")
-            if seed_artist:
-                cursor = database[db.PLAYLISTS].aggregate([
-                    {"$match": {"songs.artist": {"$regex": re.escape(seed_artist), "$options": "i"}}},
-                    {"$unwind": "$songs"},
-                    {"$sample": {"size": limit * 2}},
-                    {"$replaceRoot": {"newRoot": "$songs"}},
-                ])
-                async for song in cursor:
-                    vid = song.get("videoId")
-                    if vid and vid not in seen_vids:
-                        seen_vids.add(vid)
-                        radio_songs.append({
-                            "videoId": vid,
-                            "title": song.get("title", "Unknown"),
-                            "artist": song.get("artist", "Unknown Artist"),
-                            "thumbnail": song.get("thumbnail", f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"),
-                            "duration": song.get("duration", 200),
-                        })
+        if seed_title and seed_artist:
+            try:
+                similar_meta = await get_track_similar(seed_title, seed_artist, limit=10)
+                if similar_meta:
+                    from app.routes.search import search_yt_music_songs
+                    for sm in similar_meta[:8]:
                         if len(radio_songs) >= limit:
                             break
+                        hits = await search_yt_music_songs(f"{sm['title']} {sm['artist']}")
+                        if hits:
+                            h = normalize_song_display(hits[0])
+                            vid = h.get("videoId") or hits[0].get("videoId")
+                            _accept_candidate({
+                                "videoId": vid,
+                                "title": h.get("title") or hits[0].get("title", "Unknown"),
+                                "artist": h.get("artist") or hits[0].get("artist", "Unknown Artist"),
+                                "thumbnail": hits[0].get("thumbnail") or f"https://img.youtube.com/vi/{vid}/hqdefault.jpg",
+                                "duration": hits[0].get("duration") or 200,
+                            })
+            except Exception:
+                pass
 
         # ------------------------------------------------------------------
-        # Fallback 2: YTMusic search by seed song title
+        # Source 2: YTMusic watch playlist (related tracks)
         # ------------------------------------------------------------------
-        if not radio_songs and seed_song:
-            from app.routes.search import search_yt_music_songs
-            search_query = f"{seed_song.get('title', '')} {seed_song.get('artist', '')}"
-            search_results = await search_yt_music_songs(search_query)
-            if search_results:
-                for result in search_results:
-                    vid = result.get("videoId")
-                    if vid and vid not in seen_vids:
-                        seen_vids.add(vid)
-                        display = normalize_song_display(result)
-                        radio_songs.append({
-                            "videoId": vid,
-                            "title": display.get("title") or result.get("title", "Unknown"),
-                            "artist": display.get("artist") or result.get("artist", "Unknown Artist"),
-                            "thumbnail": result.get("thumbnail", f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"),
-                            "duration": result.get("duration", 200),
-                        })
-                        if len(radio_songs) >= limit:
-                            break
+        if len(radio_songs) < limit:
+            watch = await asyncio.to_thread(lambda: call_ytmusic_safe(
+                "get_watch_playlist",
+                videoId=video_id,
+                limit=max(limit, 25),
+            ))
+
+            if watch and watch.get("tracks"):
+                for track in watch["tracks"]:
+                    if len(radio_songs) >= limit * 2:
+                        break
+                    vid = track.get("videoId")
+                    if not vid or vid in seen_vids:
+                        continue
+                    display = normalize_song_display(track)
+                    cand_title = display.get("title") or track.get("title", "Unknown")
+                    cand_artist = display.get("artist") or "Unknown Artist"
+                    cand_duration = track.get("length") or 200
+                    thumbnails = track.get("thumbnail", [])
+                    thumbnail = thumbnails[-1].get("url", "") if thumbnails else (
+                        f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"
+                    )
+                    _accept_candidate({
+                        "videoId": vid,
+                        "title": cand_title,
+                        "artist": cand_artist,
+                        "thumbnail": thumbnail,
+                        "duration": cand_duration,
+                    })
 
         # ------------------------------------------------------------------
-        # Fallback 3: Random DB sampling as last resort
+        # Fallback 1: Database — songs by any matching seed artist
         # ------------------------------------------------------------------
-        if not radio_songs:
-            sample_cursor = database[db.PLAYLISTS].aggregate([
+        if not radio_songs and seed_artist:
+            artist_terms = [a for a in split_artists(seed_artist) if a] or [seed_artist]
+            artist_match = [
+                {"songs.artist": {"$regex": re.escape(term), "$options": "i"}}
+                for term in artist_terms[:3]
+            ]
+            cursor = database[db.PLAYLISTS].aggregate([
+                {"$match": {"$or": artist_match}},
                 {"$unwind": "$songs"},
                 {"$sample": {"size": limit * 2}},
                 {"$replaceRoot": {"newRoot": "$songs"}},
             ])
-            async for song in sample_cursor:
+            async for song in cursor:
                 vid = song.get("videoId")
-                if vid and vid not in seen_vids:
-                    seen_vids.add(vid)
-                    radio_songs.append({
+                _accept_candidate({
+                    "videoId": vid,
+                    "title": song.get("title", "Unknown"),
+                    "artist": song.get("artist", "Unknown Artist"),
+                    "thumbnail": song.get("thumbnail", f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"),
+                    "duration": song.get("duration", 200),
+                })
+                if len(radio_songs) >= limit:
+                    break
+
+        # ------------------------------------------------------------------
+        # Fallback 2: YTMusic search by seed song artist + vibe
+        # ------------------------------------------------------------------
+        if not radio_songs and (seed_title or seed_artist):
+            from app.routes.search import search_yt_music_songs
+            search_query = f"{seed_artist} similar songs" if seed_artist else seed_title
+            search_results = await search_yt_music_songs(search_query)
+            if search_results:
+                for result in search_results:
+                    vid = result.get("videoId")
+                    display = normalize_song_display(result)
+                    _accept_candidate({
                         "videoId": vid,
-                        "title": song.get("title", "Unknown"),
-                        "artist": song.get("artist", "Unknown Artist"),
-                        "thumbnail": song.get("thumbnail", f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"),
-                        "duration": song.get("duration", 200),
+                        "title": display.get("title") or result.get("title", "Unknown"),
+                        "artist": display.get("artist") or result.get("artist", "Unknown Artist"),
+                        "thumbnail": result.get("thumbnail", f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"),
+                        "duration": result.get("duration", 200),
                     })
                     if len(radio_songs) >= limit:
                         break
 
         if not radio_songs:
             return {"success": False, "error": "No related tracks found for this song."}
+
+        # Spread artists so the first few tracks aren't the exact same artist back-to-back
+        varied: list[dict] = []
+        deferred: list[dict] = []
+        artist_seen_counts: dict[str, int] = {}
+        seed_primary = primary_artist_key(seed_artist) if seed_artist else ""
+        for item in radio_songs:
+            pk = primary_artist_key(item.get("artist") or "")
+            count = artist_seen_counts.get(pk, 0)
+            limit_for_artist = 1 if (pk and pk == seed_primary and len(varied) < 5) else 2
+            if count < limit_for_artist:
+                artist_seen_counts[pk] = count + 1
+                varied.append(item)
+            else:
+                deferred.append(item)
+        radio_songs = (varied + deferred)[:limit]
 
         # --- Persist recommendations for cross-session freshness ---
         if user_id:
@@ -363,14 +411,13 @@ async def get_radio(
                         "$push": {
                             "videoIds": {
                                 "$each": [s["videoId"] for s in radio_songs],
-                                "$slice": -300,  # keep last 300 tracks
+                                "$slice": -300,
                             },
                         },
                         "$set": {"updatedAt": datetime.utcnow()},
                     },
                     upsert=True,
                 )
-                # Clean up old logs (older than 7 days)
                 await database["radio_logs"].delete_many({
                     "updatedAt": {"$lt": datetime.utcnow() - timedelta(days=7)},
                 })
@@ -383,8 +430,8 @@ async def get_radio(
                 "seed": video_id,
                 "songs": radio_songs,
                 "total": len(radio_songs),
-                "radio_session": f"radio_{video_id}"
-            }
+                "radio_session": f"radio_{video_id}",
+            },
         }
     except Exception as e:
         logger.error(f"Error generating radio for {video_id}: {str(e)}")

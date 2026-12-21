@@ -48,6 +48,18 @@ from typing import Any, Optional
 from app.database import mongodb as db
 from app.services.cache import cache_recommendation, get_cached_recommendation
 from app.services.normalizer import canonical_artist, classify_genre
+from app.services.similarity_service import (
+    canonical_base_song_key,
+    fetch_tags_for_artists,
+    get_similar_artists,
+    get_track_similar,
+    is_same_song_or_variant,
+    is_skip_event,
+    is_unwanted_derivative,
+    primary_artist_key,
+    recency_weight,
+    tag_overlap_score,
+)
 
 logger = logging.getLogger("strumm-recommendation-engine")
 
@@ -132,12 +144,9 @@ class RecommendationEngine:
         *,
         limit: int = 10,
     ) -> dict[str, Any]:
-        """Generate a Discovery Mix (Home page)."""
-        # Rotate the cache every 4 hours so the user doesn't see the same
-        # recommendations all day.  The seed changes which random nudge
-        # different candidates get, surfacing fresh variety.
-        slot = datetime.utcnow().hour // 4
-        cache_key = f"rec:discovery:{user_id}:{slot}"
+        """Generate a personalized Discovery Mix (Home page)."""
+        # Short 15-min cache (invalidated immediately on like/skip/play-event).
+        cache_key = f"rec:discovery:{user_id}"
         cached = get_cached_recommendation(cache_key)
         if cached:
             return cached
@@ -154,20 +163,35 @@ class RecommendationEngine:
             database, user_id, likes, history, stats,
             top_artists, top_genres, mood="Fresh & Undiscovered",
             exclude=recently_shown,
+            discovery_mode=True,
         )
 
-        # Track which songs we're recommending for future exclusion
-        await self._record_recommendations(database, user_id, candidates)
+        # Fetch real artist tags (free MusicBrainz / iTunes / optional Last.fm)
+        seed_artist_names = list(top_artists[:4])
+        for liked in likes[:3]:
+            a = (liked.get("song") or {}).get("artist") or ""
+            if a and a not in seed_artist_names:
+                seed_artist_names.append(a)
+        cand_artist_names = [c.get("artist") or "" for c in candidates[:12]]
+        artist_tags = await fetch_tags_for_artists(seed_artist_names + cand_artist_names)
+        seed_tags: set[str] = set()
+        for a in seed_artist_names:
+            seed_tags.update(artist_tags.get(primary_artist_key(a), []))
 
         scored = self._score_candidates(
             candidates, likes, history, top_artists, "Fresh & Undiscovered",
             discovery_boost=True,
+            artist_tags=artist_tags,
+            seed_tags=seed_tags,
         )
         final = self._diversify(scored, limit=limit)
 
+        # Track only the songs we actually showed for freshness rotation
+        await self._record_recommendations(database, user_id, final)
+
         result = {
             "name": "Discovery Mix",
-            "description": "Smart suggestions expanding your musical horizons.",
+            "description": "Tailored from your recent listening, likes, and skips.",
             "songs": final,
             "source": "engine",
         }
@@ -370,106 +394,184 @@ class RecommendationEngine:
         top_genres: list[str],
         mood: str,
         exclude: set,
+        discovery_mode: bool = False,
     ) -> list[dict]:
-        """Build a diverse candidate pool from multiple sources."""
+        """Build a diverse, taste-grounded candidate pool from free sources."""
         candidates: list[dict] = []
         seen_vids: set = set(exclude)
+        seen_base_keys: set[str] = set()
 
-        # --- Source 1: Liked songs (high-quality signal) ---
-        for liked in likes:
-            song = liked.get("song", {})
+        # Build seed tracks from likes + high-completion recent history (works even with 0 likes)
+        seed_songs: list[dict] = []
+        seen_seed_vids: set[str] = set()
+        for liked in likes[:8]:
+            s = liked.get("song") or {}
+            vid = s.get("videoId")
+            if vid and vid not in seen_seed_vids and not str(vid).startswith("podcast-"):
+                seen_seed_vids.add(vid)
+                seed_songs.append(s)
+        for h in history[:25]:
+            s = h.get("song") or {}
+            vid = s.get("videoId")
+            if not vid or vid in seen_seed_vids or str(vid).startswith("podcast-"):
+                continue
+            if is_skip_event(h.get("listenDuration") or 0, s.get("duration") or 0) or h.get("isSkip"):
+                continue
+            seen_seed_vids.add(vid)
+            seed_songs.append(s)
+
+        def _try_add(song: dict, *, reason: str = "", seed_ref: Optional[dict] = None) -> bool:
             vid = song.get("videoId")
-            if vid and vid not in seen_vids:
-                seen_vids.add(vid)
-                candidates.append(self._to_song_dict(song))
+            title = str(song.get("title") or "").strip()
+            artist = str(song.get("artist") or "Unknown Artist").strip()
+            if not vid or vid in seen_vids or str(vid).startswith("podcast-") or not title:
+                return False
+            bk = canonical_base_song_key(title, artist)
+            if bk and bk in seen_base_keys:
+                return False
+            if discovery_mode and seed_ref:
+                if is_same_song_or_variant(
+                    seed_ref.get("title") or "", seed_ref.get("artist") or "", title, artist
+                ):
+                    return False
+                if is_unwanted_derivative(seed_ref.get("title") or "", title):
+                    return False
+            seen_vids.add(vid)
+            if bk:
+                seen_base_keys.add(bk)
+            entry = self._to_song_dict(song)
+            if reason:
+                entry["reason"] = reason
+            candidates.append(entry)
+            return True
 
-        # --- Source 2: Recently played (familiar tracks) ---
-        for h in history[:20]:
-            song = h.get("song", {})
-            vid = song.get("videoId")
-            if vid and vid not in seen_vids:
-                seen_vids.add(vid)
-                candidates.append(self._to_song_dict(song))
-
-        # --- Source 3: Songs from playlists matching top artists ---
-        # Only ever build a regex from a NON-EMPTY name. `re.escape("")` is "",
-        # and a `$regex: ""` matches every document in the collection — so one
-        # blank artist name silently turned this "find playlists by my favourite
-        # artists" query into "sample the entire catalogue at random".
-        artist_patterns = [
-            {"songs.artist": {"$regex": re.escape(a), "$options": "i"}}
-            for a in (n.strip() for n in top_artists[:3])
-            if a
-        ]
-        if artist_patterns:
-            playlist_cursor = database[db.PLAYLISTS].aggregate([
-                {"$match": {"$or": artist_patterns}},
-                {"$unwind": "$songs"},
-                {"$sample": {"size": 15}},
-                {"$replaceRoot": {"newRoot": "$songs"}},
-            ])
-            async for song in playlist_cursor:
-                vid = song.get("videoId")
-                if vid and vid not in seen_vids:
-                    seen_vids.add(vid)
-                    candidates.append(self._to_song_dict(song))
-                    if len(candidates) >= CANDIDATE_POOL_SIZE:
-                        break
-
-        # --- Source 4: Random sampling for discovery ---
-        if len(candidates) < CANDIDATE_POOL_SIZE:
-            needed = CANDIDATE_POOL_SIZE - len(candidates)
-            sample_cursor = database[db.PLAYLISTS].aggregate([
-                {"$unwind": "$songs"},
-                {"$sample": {"size": needed * 2}},
-                {"$replaceRoot": {"newRoot": "$songs"}},
-            ])
-            async for song in sample_cursor:
-                vid = song.get("videoId")
-                if vid and vid not in seen_vids:
-                    seen_vids.add(vid)
-                    candidates.append(self._to_song_dict(song))
-                    if len(candidates) >= CANDIDATE_POOL_SIZE:
-                        break
-
-        # --- Source 5: YTMusic radio for fresh related tracks (always runs) ---
-        if likes:
+        # --- Source 1: Multi-seed YTMusic watch playlist (works for likes AND history!) ---
+        if seed_songs:
             from app.services.ytmusic import call_ytmusic_safe
-            # Pick a random liked song as seed for variety
-            seed_liked = random.choice(likes[:10])
-            seed_vid = seed_liked.get("song", {}).get("videoId")
-            if seed_vid:
+
+            seed_sample = seed_songs[:3]
+            for seed in seed_sample:
+                seed_vid = seed.get("videoId")
+                seed_artist_label = (seed.get("artist") or "").split(",")[0].strip()
+                if not seed_vid:
+                    continue
                 try:
                     watch = await asyncio.to_thread(
-                        lambda: call_ytmusic_safe("get_watch_playlist", videoId=seed_vid, limit=15)
+                        lambda sv=seed_vid: call_ytmusic_safe("get_watch_playlist", videoId=sv, limit=12)
                     )
                     if watch and watch.get("tracks"):
                         for track in watch["tracks"]:
                             vid = track.get("videoId")
-                            if vid and vid not in seen_vids:
-                                seen_vids.add(vid)
-                                candidates.append({
+                            if not vid:
+                                continue
+                            t_title = track.get("title", "Unknown")
+                            t_artist = ", ".join(
+                                a.get("name", "") for a in (track.get("artists") or [])
+                            ) or "Unknown Artist"
+                            thumbs = track.get("thumbnail") or []
+                            thumb = (
+                                thumbs[-1].get("url", "")
+                                if thumbs
+                                else f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"
+                            )
+                            _try_add(
+                                {
                                     "videoId": vid,
-                                    "title": track.get("title", "Unknown"),
-                                    "artist": ", ".join(
-                                        a.get("name", "") for a in (track.get("artists") or [])
-                                    ) or "Unknown Artist",
-                                    "thumbnail": (
-                                        track.get("thumbnail", [{}])[-1].get("url", "")
-                                        if track.get("thumbnail")
-                                        else f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"
-                                    ) if track.get("thumbnail") else f"https://img.youtube.com/vi/{vid}/hqdefault.jpg",
+                                    "title": t_title,
+                                    "artist": t_artist,
+                                    "thumbnail": thumb,
                                     "duration": track.get("length") or 200,
-                                })
+                                },
+                                reason=f"Because you like {seed_artist_label}" if seed_artist_label else "Related to your listening",
+                                seed_ref=seed,
+                            )
                 except Exception as exc:
                     logger.debug(f"YTMusic radio failed for seed {seed_vid}: {exc}")
 
-        # Fallback static pool if DB is completely empty
+        # --- Source 2: Optional Last.fm similar tracks (zero cost, auto-enabled if key present) ---
+        if seed_songs and len(candidates) < CANDIDATE_POOL_SIZE:
+            from app.routes.search import search_yt_music_songs
+
+            top_seed = seed_songs[0]
+            sim_tracks = await get_track_similar(
+                top_seed.get("title") or "", top_seed.get("artist") or "", limit=6
+            )
+            if sim_tracks:
+                seed_artist_label = (top_seed.get("artist") or "").split(",")[0].strip()
+                for st in sim_tracks[:5]:
+                    if len(candidates) >= CANDIDATE_POOL_SIZE:
+                        break
+                    try:
+                        hits = await search_yt_music_songs(f"{st['title']} {st['artist']}")
+                        if hits:
+                            _try_add(
+                                hits[0],
+                                reason=f"Similar vibe to {seed_artist_label}" if seed_artist_label else "Matches your vibe",
+                                seed_ref=top_seed,
+                            )
+                    except Exception:
+                        continue
+
+        # --- Source 3: User playlists matching top artists or free similar artists ---
+        artist_names_for_match = [n.strip() for n in top_artists[:3] if n.strip()]
+        if artist_names_for_match:
+            try:
+                sim_artist_names = await get_similar_artists(artist_names_for_match[0], limit=4)
+                for sa in sim_artist_names:
+                    if sa and sa not in artist_names_for_match:
+                        artist_names_for_match.append(sa)
+            except Exception:
+                pass
+
+        artist_patterns = [
+            {"songs.artist": {"$regex": re.escape(a), "$options": "i"}}
+            for a in artist_names_for_match[:6]
+            if a
+        ]
+        if artist_patterns and len(candidates) < CANDIDATE_POOL_SIZE:
+            playlist_cursor = database[db.PLAYLISTS].aggregate([
+                {"$match": {"$or": artist_patterns}},
+                {"$unwind": "$songs"},
+                {"$sample": {"size": 20}},
+                {"$replaceRoot": {"newRoot": "$songs"}},
+            ])
+            async for song in playlist_cursor:
+                _try_add(song, reason="Matches your top artists", seed_ref=seed_songs[0] if seed_songs else None)
+                if len(candidates) >= CANDIDATE_POOL_SIZE:
+                    break
+
+        # --- Source 4: In non-discovery Flow mode (or cold-start user with no seeds), include likes/history ---
+        if not discovery_mode:
+            for liked in likes:
+                _try_add(liked.get("song") or {}, reason="From your liked songs")
+            for h in history[:20]:
+                if not h.get("isSkip"):
+                    _try_add(h.get("song") or {}, reason="From your listening history")
+        elif not candidates:
+            # User has likes/history but external providers returned nothing — use their own liked/recent artists
+            for liked in likes:
+                _try_add(liked.get("song") or {}, reason="From your liked songs")
+            for h in history[:15]:
+                if not h.get("isSkip"):
+                    _try_add(h.get("song") or {}, reason="From your listening history")
+
+        # --- Source 5: Cold-start DB sample ONLY when user has zero listening data ---
+        if not candidates and not seed_songs:
+            sample_cursor = database[db.PLAYLISTS].aggregate([
+                {"$unwind": "$songs"},
+                {"$sample": {"size": 20}},
+                {"$replaceRoot": {"newRoot": "$songs"}},
+            ])
+            async for song in sample_cursor:
+                _try_add(song, reason="Popular on Strumm")
+                if len(candidates) >= 15:
+                    break
+
+        # Final static fallback only if DB and external providers are all empty
         if not candidates:
             candidates = [
-                {"videoId": "jfKfPfyJRdk", "title": "Lofi Chill Beats", "artist": "Strumm Curation", "thumbnail": "https://img.youtube.com/vi/jfKfPfyJRdk/hqdefault.jpg", "duration": 300},
-                {"videoId": "jgpJVIgAmDY", "title": "Nuvole Bianche", "artist": "Ludovico Einaudi", "thumbnail": "https://img.youtube.com/vi/jgpJVIgAmDY/hqdefault.jpg", "duration": 357},
-                {"videoId": "5qap5aO4i9A", "title": "Lofi hip hop radio", "artist": "ChilledCow", "thumbnail": "https://img.youtube.com/vi/5qap5aO4i9A/hqdefault.jpg", "duration": 180},
+                {"videoId": "jfKfPfyJRdk", "title": "Lofi Chill Beats", "artist": "Strumm Curation", "thumbnail": "https://img.youtube.com/vi/jfKfPfyJRdk/hqdefault.jpg", "duration": 300, "reason": "Starter track"},
+                {"videoId": "jgpJVIgAmDY", "title": "Nuvole Bianche", "artist": "Ludovico Einaudi", "thumbnail": "https://img.youtube.com/vi/jgpJVIgAmDY/hqdefault.jpg", "duration": 357, "reason": "Starter track"},
             ]
 
         return candidates[:CANDIDATE_POOL_SIZE]
@@ -482,49 +584,48 @@ class RecommendationEngine:
         top_artists: list[str],
         mood: str,
         discovery_boost: bool = False,
+        artist_tags: Optional[dict[str, list[str]]] = None,
+        seed_tags: Optional[set[str]] = None,
     ) -> list[tuple[dict, float]]:
         """Score each candidate. Higher = better match.
 
         When ``discovery_boost`` is True (used by the Home page Discovery Mix),
-        the boost for known songs is lowered and already-heard tracks are
-        *penalised*, because a "Fresh & Undiscovered" mix that leads with
-        tracks the user just played through is not discovery at all.
+        already-heard tracks are penalised, quick skips penalise both the track
+        and slightly cool off the artist, recency weights recent listening higher,
+        and real external tags (MusicBrainz / iTunes / optional Last.fm) replace
+        the static genre guesser when available.
         """
         liked_vids = {l.get("song", {}).get("videoId") for l in likes}
 
-        # --- How much the user actually ENGAGED with each track ---
-        # A raw "was played" set treats a track skipped after 4 seconds the same
-        # as one played to the end. `listenDuration / duration` separates them,
-        # so a genuinely loved track pulls its artist's other songs up the
-        # ranking and a flopped one does not.
         heard_seconds: dict[str, float] = {}
+        skipped_vids: set[str] = set()
+        artist_affinity: dict[str, float] = {}
+        artist_skip_penalty: dict[str, float] = {}
+
         for h in history:
             song = h.get("song") or {}
             vid = song.get("videoId")
-            if not vid:
-                continue
-            heard_seconds[vid] = heard_seconds.get(vid, 0.0) + float(
-                h.get("listenDuration") or 0
-            )
-        history_vids = set(heard_seconds)
+            ld = float(h.get("listenDuration") or 0)
+            duration = float(song.get("duration") or 0) or 1.0
+            rec = recency_weight(h.get("playedAt"))
+            skipped = bool(h.get("isSkip")) or is_skip_event(ld, duration)
 
-        # --- Artist affinity, weighted by how much each artist was played ---
-        artist_affinity: dict[str, float] = {}
-        for h in history:
-            song = h.get("song") or {}
+            if vid:
+                heard_seconds[vid] = heard_seconds.get(vid, 0.0) + ld
+                if skipped:
+                    skipped_vids.add(vid)
+
             key = canonical_artist(song.get("artist", ""))
             if not key:
                 continue
-            duration = float(song.get("duration") or 0) or 1.0
-            completion = min(1.0, float(h.get("listenDuration") or 0) / duration)
-            artist_affinity[key] = artist_affinity.get(key, 0.0) + completion
+            if skipped:
+                artist_skip_penalty[key] = artist_skip_penalty.get(key, 0.0) + 0.35 * rec
+            else:
+                completion = min(1.0, ld / duration)
+                artist_affinity[key] = artist_affinity.get(key, 0.0) + completion * rec
 
-        # --- Genre affinity ---
-        # The genres were already computed from history and threaded all the way
-        # to this function, but nothing ever read them — one of the two signals
-        # the module's own architecture diagram promises.
+        history_vids = set(heard_seconds)
         top_genre_set = {g for g in self._compute_top_genres(history) if g}
-
         top_artist_keys = {canonical_artist(a) for a in top_artists if canonical_artist(a)}
 
         mood_keywords = {
@@ -541,61 +642,63 @@ class RecommendationEngine:
 
         keywords = mood_keywords.get(mood.lower(), set())
 
-        # Lower boost multipliers for discovery mode so new songs can surface
         liked_boost = 1.0 if discovery_boost else 3.0
         history_boost = 0.5 if discovery_boost else 1.0
         artist_boost = 1.0 if discovery_boost else 2.0
         genre_boost = 0.6 if discovery_boost else 1.2
-        # In discovery mode an already-heard track is subtracted, not added. It
-        # used to get `+history_boost`, which meant the more recently you had
-        # listened, the higher an already-played track scored.
+        tag_boost = 1.4 if discovery_boost else 1.2
         heard_penalty = -0.8 if discovery_boost else 0.0
-        affinity_cap = 1.5  # keeps one heavily-repeated artist from owning the mix
+        skip_penalty = -1.2
+        affinity_cap = 1.5
 
         max_affinity = max(artist_affinity.values(), default=0.0) or 1.0
 
         scored = []
         for c in candidates:
-            score = 1.0  # base
+            score = 1.0
 
             vid = c.get("videoId", "")
             title_lower = (c.get("title") or "").lower()
             artist_lower = (c.get("artist") or "").lower()
             artist_canonical = canonical_artist(c.get("artist", ""))
+            pa = primary_artist_key(c.get("artist", ""))
 
             is_heard = vid in history_vids
 
-            # Boost for liked songs (lowered in discovery mode)
             if vid in liked_vids:
                 score += liked_boost
 
-            # Boost if recently played — scaled by how much was actually heard
             duration = float(c.get("duration") or 0) or 1.0
             completion = min(1.0, heard_seconds.get(vid, 0.0) / duration)
             if is_heard:
-                score += history_boost * (0.25 + 0.75 * completion)
+                if vid in skipped_vids:
+                    score += skip_penalty
+                else:
+                    score += history_boost * (0.25 + 0.75 * completion)
                 if discovery_boost:
                     score += heard_penalty
 
-            # Boost if artist is in top artists
             if artist_canonical and artist_canonical in top_artist_keys:
                 score += artist_boost
 
-            # Boost by weighted artist affinity: more listening to that artist
-            # means more of their other songs belong in this user's mix.
-            #
-            # Skipped in discovery mode for a track the user has ALREADY played.
-            # The affinity prior exists to surface an artist's *other* songs; for
-            # the exact song it was derived from the signal is spent, and letting
-            # it fire there let a just-played track outrank an unheard one from
-            # the same artist — the opposite of a "Fresh & Undiscovered" mix.
             if artist_canonical and not (discovery_boost and is_heard):
                 affinity = artist_affinity.get(artist_canonical, 0.0)
                 if affinity:
                     score += min(affinity_cap, artist_boost * affinity / max_affinity)
+                penalty = artist_skip_penalty.get(artist_canonical, 0.0)
+                if penalty:
+                    score -= min(1.0, penalty)
 
-            # Boost if the track's genre is one the user actually listens to
-            if top_genre_set:
+            # Real external tags (MusicBrainz / iTunes / optional Last.fm)
+            if artist_tags and seed_tags:
+                cand_tag_set = set(artist_tags.get(pa, []))
+                overlap = tag_overlap_score(seed_tags, cand_tag_set)
+                if overlap > 0:
+                    score += tag_boost * overlap
+                    shared_tag = next(iter(seed_tags & cand_tag_set), "")
+                    if shared_tag and not c.get("reason"):
+                        c["reason"] = f"Matches {shared_tag}"
+            elif top_genre_set:
                 try:
                     genre = classify_genre(c.get("artist", ""), c.get("title", ""))
                 except Exception:
@@ -603,20 +706,13 @@ class RecommendationEngine:
                 if genre in top_genre_set:
                     score += genre_boost
 
-            # Mood/title keyword match
             for kw in keywords:
                 if kw in title_lower or kw in artist_lower:
                     score += 0.3
 
-            # Random nudge for variety, so order still fluctuates between cache
-            # rotations. Deliberately small: the old +/- 1.0 was as large as the
-            # entire artist boost, so the ranking was mostly noise and a
-            # personalised mix was indistinguishable from a random one.
             score += random.uniform(-0.15, 0.15)
-
             scored.append((c, score))
 
-        # Sort by score descending
         scored.sort(key=lambda x: x[1], reverse=True)
         return scored
 

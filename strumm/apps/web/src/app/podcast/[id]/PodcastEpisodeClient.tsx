@@ -168,7 +168,7 @@ export default function PodcastEpisodeClient({ params }: PodcastEpisodeClientPro
         </div>
         <button
           onClick={handleSignIn}
-          className="w-full py-3 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition shadow-lg"
+          className="w-full py-3 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition shadow-lg"
         >
           <LogIn className="w-4 h-4" />
           Sign in to play

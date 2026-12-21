@@ -38,16 +38,17 @@ interface ThemePalette {
 }
 
 const THEMES: ThemePalette[] = [
-  { id: "Obsidian", label: "Obsidian", bg: "#050505", bg2: "#141414", surface: "#181818", primary: "#FF4D00", accent: "#FFD166", text: "#FFFFFF", muted: "#9A9AA2" },
-  { id: "Black Cherry", label: "Black Cherry", bg: "#080203", bg2: "#1A0A0E", surface: "#211013", primary: "#FF2D55", accent: "#FFE066", text: "#FFF5F7", muted: "#C08A92" },
-  { id: "Vinyl Classic", label: "Vinyl Classic", bg: "#070605", bg2: "#1C1611", surface: "#241D18", primary: "#FFB347", accent: "#E0C097", text: "#FFF8F0", muted: "#C8A889" },
-  { id: "Ocean Drive", label: "Ocean Drive", bg: "#02060C", bg2: "#091828", surface: "#0F1A2B", primary: "#38BDF8", accent: "#FF2E93", text: "#F0F9FF", muted: "#93C5FD" },
-  { id: "Monochrome", label: "Monochrome", bg: "#000000", bg2: "#121214", surface: "#18181B", primary: "#A1A1AA", accent: "#E4E4E7", text: "#FFFFFF", muted: "#71717A" },
-  { id: "Aurora", label: "Aurora", bg: "#010806", bg2: "#082015", surface: "#0A261C", primary: "#00D084", accent: "#7C83FF", text: "#EFFFF8", muted: "#7EE7C4" },
-  { id: "Cyberpunk", label: "Cyberpunk", bg: "#000000", bg2: "#111116", surface: "#141418", primary: "#FAFF00", accent: "#00F0FF", text: "#FFFFFF", muted: "#A1A1AA" },
-  { id: "Sunset Blvd", label: "Sunset Blvd", bg: "#09040F", bg2: "#1B102A", surface: "#241437", primary: "#FFB000", accent: "#FF4FD8", text: "#FFF7E8", muted: "#F59E0B" },
-  { id: "Sage Forest", label: "Sage Forest", bg: "#060907", bg2: "#121A15", surface: "#18221B", primary: "#9AE6B4", accent: "#E2E8F0", text: "#F0FFF4", muted: "#A7C4B5" },
-  { id: "Midnight Amethyst", label: "Midnight Amethyst", bg: "#040208", bg2: "#120D20", surface: "#18122A", primary: "#A855F7", accent: "#FDE047", text: "#FAF5FF", muted: "#C4B5FD" },
+  { id: "Obsidian", label: "Signal", bg: "#0A0A0A", bg2: "#141414", surface: "#141414", primary: "#FF3B1F", accent: "#FF3B1F", text: "#F2F0EA", muted: "#B5B2A8" },
+  { id: "Paper", label: "Paper", bg: "#F2F0EA", bg2: "#E8E5DD", surface: "#E8E5DD", primary: "#B82A15", accent: "#B82A15", text: "#111111", muted: "#4A4945" },
+  { id: "Aurora", label: "Acid", bg: "#0C0D0A", bg2: "#151712", surface: "#151712", primary: "#B8FF3C", accent: "#B8FF3C", text: "#EEF2E6", muted: "#B4BBA8" },
+  { id: "Ocean Drive", label: "Cobalt", bg: "#0A0C10", bg2: "#131720", surface: "#131720", primary: "#4D7CFF", accent: "#4D7CFF", text: "#EEF3FF", muted: "#B4BED2" },
+  { id: "Monochrome", label: "Monochrome", bg: "#080808", bg2: "#121212", surface: "#121212", primary: "#D4D4D8", accent: "#E4E4E7", text: "#F4F4F5", muted: "#A8A8B0" },
+  { id: "Black Cherry", label: "Black Cherry", bg: "#0A0607", bg2: "#150D0F", surface: "#150D0F", primary: "#FF3B64", accent: "#FFE066", text: "#F7F1F3", muted: "#C7A3AB" },
+  { id: "Vinyl Classic", label: "Vinyl Classic", bg: "#0B0907", bg2: "#171310", surface: "#171310", primary: "#FFB347", accent: "#E0C097", text: "#F5EFE7", muted: "#C8B097" },
+  { id: "Cyberpunk", label: "Cyberpunk", bg: "#08080A", bg2: "#121216", surface: "#121216", primary: "#FAFF00", accent: "#00E5FF", text: "#F5F5F7", muted: "#B2B2BA" },
+  { id: "Sunset Blvd", label: "Sunset Blvd", bg: "#0C0810", bg2: "#181020", surface: "#181020", primary: "#FFB000", accent: "#FF62D8", text: "#FAF4EB", muted: "#CFB28E" },
+  { id: "Sage Forest", label: "Sage Forest", bg: "#080B09", bg2: "#121714", surface: "#121714", primary: "#9AE6B4", accent: "#DCE8E0", text: "#F0F5F2", muted: "#ACC0B4" },
+  { id: "Midnight Amethyst", label: "Amethyst", bg: "#09070D", bg2: "#14101C", surface: "#14101C", primary: "#B07CFF", accent: "#FDE047", text: "#F6F3FA", muted: "#BEB1D6" },
 ];
 
 const PERIODS: { id: SharePeriod; label: string }[] = [
@@ -268,25 +269,25 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
   const maxPlays = Math.max(1, ...topSongs.map((s) => s.plays || 0));
 
   const modal = (
-    <div className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full sm:max-w-6xl h-[96dvh] sm:h-auto sm:max-h-[92vh] overflow-hidden bg-surface border border-border/60 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80" onClick={onClose}>
+      <div className="w-full sm:max-w-6xl h-[96dvh] sm:h-auto sm:max-h-[92vh] overflow-hidden bg-background border border-border-strong flex flex-col" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b border-border/40 shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 border-b border-border shrink-0">
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-text flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /> Share Your Replay</h2>
-            <p className="text-[11px] sm:text-xs text-muted mt-0.5 truncate">Pick a period, choose a theme, preview, then post.</p>
+            <h2 className="font-editorial text-base sm:text-lg font-bold text-text flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /> Share your Replay</h2>
+            <p className="text-xs text-muted mt-0.5 truncate">Pick a period, choose a theme, preview, and export.</p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-surface-elevated text-muted hover:text-text transition shrink-0"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} aria-label="Close" className="p-2 hover:bg-surface-hover text-muted hover:text-text transition shrink-0 cursor-pointer"><X className="w-5 h-5" /></button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_minmax(320px,420px)] gap-5 sm:gap-6">
-            {/* Preview - first on mobile for instant feedback */}
+            {/* Preview */}
             <div className="space-y-2 lg:order-2">
-              <label className="text-[11px] uppercase tracking-widest font-semibold text-muted flex items-center gap-2">
-                Live Preview {loading && <Loader2 className="w-3 h-3 animate-spin" />}
+              <label className="text-xs font-medium text-muted flex items-center gap-2">
+                Preview {loading && <Loader2 className="w-3 h-3 animate-spin" />}
               </label>
-              <div className="rounded-2xl border border-border/50 bg-black/40 p-2 sm:p-3 flex justify-center overflow-hidden">
+              <div className="border border-border bg-surface p-2 sm:p-3 flex justify-center overflow-hidden">
                 <div
                   ref={previewWrapRef}
                   style={{
@@ -294,7 +295,6 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
                     maxWidth: 420,
                     aspectRatio: "1080 / 1350",
                     overflow: "hidden",
-                    borderRadius: 16,
                     position: "relative",
                   }}
                 >
@@ -319,13 +319,13 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
             <div className="space-y-5 sm:space-y-6 lg:order-1">
               {/* Period */}
               <div className="space-y-2">
-                <label className="text-[11px] uppercase tracking-widest font-semibold text-muted">Period</label>
-                <div className="flex flex-wrap gap-2">
+                <label className="text-xs font-medium text-muted block">Period</label>
+                <div className="flex flex-wrap border border-border w-fit">
                   {PERIODS.map((p) => (
                     <button
                       key={p.id}
                       onClick={() => setPeriod(p.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${period === p.id ? "bg-primary text-black border-primary" : "bg-surface-elevated/50 text-muted border-border/50 hover:text-text hover:border-border"}`}
+                      className={`px-3 py-1.5 text-xs font-medium border-r last:border-r-0 border-border transition cursor-pointer ${period === p.id ? "bg-text text-background font-semibold" : "bg-background text-muted hover:text-text hover:bg-surface-hover"}`}
                     >
                       {p.label}
                     </button>
@@ -335,22 +335,22 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
 
               {/* Theme */}
               <div className="space-y-2">
-                <label className="text-[11px] uppercase tracking-widest font-semibold text-muted">Card Theme</label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                <label className="text-xs font-medium text-muted block">Card theme</label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-0 border-t border-l border-border">
                   {THEMES.map((t) => (
                     <button
                       key={t.id}
                       onClick={() => setSelectedThemeId(t.id)}
-                      className={`group relative rounded-xl border p-2 text-left transition ${selectedThemeId === t.id ? "border-primary ring-1 ring-primary/40" : "border-border/50 hover:border-border"}`}
-                      style={{ background: `linear-gradient(135deg, ${t.bg}, ${t.bg2})` }}
+                      className={`group relative border-r border-b border-border p-2.5 text-left transition cursor-pointer ${selectedThemeId === t.id ? "outline-2 outline-primary -outline-offset-2 z-10" : ""}`}
+                      style={{ background: t.bg }}
                     >
                       <div className="flex gap-1 mb-2">
-                        <span className="w-3 h-3 rounded-full" style={{ background: t.primary }} />
-                        <span className="w-3 h-3 rounded-full" style={{ background: t.accent }} />
+                        <span className="w-3 h-3" style={{ background: t.primary }} />
+                        <span className="w-3 h-3" style={{ background: t.accent }} />
                       </div>
-                      <span className="text-[10px] font-semibold truncate block" style={{ color: t.text }}>{t.label}</span>
+                      <span className="text-[11px] font-medium truncate block" style={{ color: t.text }}>{t.label}</span>
                       {selectedThemeId === t.id && (
-                        <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-primary text-black flex items-center justify-center"><Check className="w-2.5 h-2.5" /></span>
+                        <span className="absolute top-2 right-2 w-4 h-4 flex items-center justify-center" style={{ background: t.primary, color: t.bg }}><Check className="w-2.5 h-2.5" strokeWidth={3} /></span>
                       )}
                     </button>
                   ))}
@@ -359,22 +359,22 @@ export default function ReplayShareModal({ open, onClose, initialStats }: Props)
 
               {/* Actions */}
               <div className="space-y-2">
-                <label className="text-[11px] uppercase tracking-widest font-semibold text-muted">Export</label>
+                <label className="text-xs font-medium text-muted block">Export</label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <button onClick={handleDownload} disabled={!!exporting || loading || !pngReady} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-black font-semibold text-sm hover:opacity-90 transition disabled:opacity-50">
+                  <button onClick={handleDownload} disabled={!!exporting || loading || !pngReady} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-[var(--text-on-primary)] font-semibold text-xs hover:bg-primary-hover transition disabled:opacity-50 cursor-pointer">
                     {exporting === "png" ? <Loader2 className="w-4 h-4 animate-spin" /> : exported === "png" ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
                     {exported === "png" ? "Downloaded" : !pngReady ? "Preparing..." : "Download PNG"}
                   </button>
-                  <button onClick={handleCopy} disabled={!!exporting || loading || !pngReady} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
+                  <button onClick={handleCopy} disabled={!!exporting || loading || !pngReady} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-background border border-border text-text font-medium text-xs hover:border-border-strong transition disabled:opacity-50 cursor-pointer">
                     {exporting === "copy" ? <Loader2 className="w-4 h-4 animate-spin" /> : exported === "copy" ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    {exported === "copy" ? "Copied" : !pngReady ? "Preparing..." : "Copy Image"}
+                    {exported === "copy" ? "Copied" : !pngReady ? "Preparing..." : "Copy image"}
                   </button>
-                  <button onClick={handleShare} disabled={!!exporting || loading || !pngReady} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-surface-elevated border border-border/60 text-text font-semibold text-sm hover:border-border transition disabled:opacity-50">
+                  <button onClick={handleShare} disabled={!!exporting || loading || !pngReady} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-background border border-border text-text font-medium text-xs hover:border-border-strong transition disabled:opacity-50 cursor-pointer">
                     {exporting === "share" ? <Loader2 className="w-4 h-4 animate-spin" /> : exported === "share" ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
                     {!pngReady ? "Preparing..." : "Share"}
                   </button>
                 </div>
-                <p className="text-[11px] text-muted">PNG is pre-rendered for instant sharing. Share opens your device share sheet (Instagram, WhatsApp, etc. when available).</p>
+                <p className="text-xs text-muted">PNG is pre-rendered for instant sharing or copying.</p>
               </div>
             </div>
           </div>
@@ -415,83 +415,78 @@ const ReplayCard = forwardRef<HTMLDivElement, CardProps>(function ReplayCard(
         height: 1350,
         position: "relative",
         overflow: "hidden",
-        background: `linear-gradient(160deg, ${theme.bg} 0%, ${theme.bg2} 45%, ${theme.bg} 100%)`,
+        background: theme.bg,
         color: theme.text,
-        fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
+        fontFamily: "'IBM Plex Sans', 'Space Grotesk', system-ui, sans-serif",
       }}
     >
-      {/* Glow blobs */}
-      <div style={{ position: "absolute", top: -120, right: -80, width: 420, height: 420, borderRadius: "50%", background: hexToRgba(theme.primary, 0.22), filter: "blur(80px)" }} />
-      <div style={{ position: "absolute", bottom: -100, left: -60, width: 360, height: 360, borderRadius: "50%", background: hexToRgba(theme.accent, 0.18), filter: "blur(80px)" }} />
-      <div style={{ position: "absolute", top: "45%", left: "50%", width: 500, height: 300, transform: "translate(-50%, -50%)", borderRadius: "50%", background: hexToRgba(theme.primary, 0.08), filter: "blur(60px)" }} />
-
-      {/* Border frame */}
-      <div style={{ position: "absolute", inset: 24, border: `1px solid ${hexToRgba(theme.primary, 0.25)}`, borderRadius: 32 }} />
+      {/* Crisp brutalist frame */}
+      <div style={{ position: "absolute", inset: 28, border: `2px solid ${theme.text}` }} />
 
       {/* Content */}
       <div style={{ position: "relative", height: "100%", padding: "56px 64px", display: "flex", flexDirection: "column" }}>
         {/* Top bar */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 36 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 40, borderBottom: `2px solid ${theme.text}`, paddingBottom: 28 }}>
           <div>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "10px 18px", borderRadius: 999, border: `1px solid ${hexToRgba(theme.primary, 0.4)}`, background: hexToRgba(theme.primary, 0.1), marginBottom: 18 }}>
-              <div style={{ width: 10, height: 10, borderRadius: "50%", background: theme.primary, boxShadow: `0 0 12px ${theme.primary}` }} />
-              <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase", color: theme.primary }}>Strumm Replay</span>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
+              <div style={{ width: 10, height: 10, background: theme.primary }} />
+              <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: theme.muted }}>Strumm Replay</span>
             </div>
-            <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.02, letterSpacing: "-0.03em", maxWidth: 680 }}>
+            <div style={{ fontSize: 66, fontWeight: 700, lineHeight: 0.98, letterSpacing: "-0.04em", maxWidth: 680 }}>
               {displayName}&apos;s
-              <span style={{ display: "block", color: theme.primary }}>{periodLabel} Sound</span>
+              <span style={{ display: "block", color: theme.primary }}>{periodLabel}</span>
             </div>
           </div>
           <div style={{ textAlign: "right", paddingTop: 8 }}>
-            <div style={{ fontSize: 13, letterSpacing: "0.18em", textTransform: "uppercase", color: theme.muted, fontWeight: 600 }}>Music Personality</div>
-            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 8, color: theme.accent, maxWidth: 260, lineHeight: 1.2 }}>{personality}</div>
+            <div style={{ fontSize: 13, letterSpacing: "0.08em", textTransform: "uppercase", color: theme.muted, fontWeight: 600 }}>Personality</div>
+            <div style={{ fontSize: 28, fontWeight: 700, marginTop: 8, color: theme.text, maxWidth: 260, lineHeight: 1.15 }}>{personality}</div>
           </div>
         </div>
 
         {/* Stat hero row */}
-        <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr 1fr 1fr", gap: 16, marginBottom: 36 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr 1fr 1fr", gap: 0, marginBottom: 36, border: `1px solid ${hexToRgba(theme.text, 0.25)}` }}>
           {[
-            { label: "Minutes Listened", value: totalMinutes.toLocaleString(), accent: theme.primary },
-            { label: "Tracks Played", value: trackCount.toLocaleString(), accent: theme.text },
+            { label: "Minutes", value: totalMinutes.toLocaleString(), accent: theme.primary },
+            { label: "Tracks", value: trackCount.toLocaleString(), accent: theme.text },
             { label: "Artists", value: uniqueArtists.toLocaleString(), accent: theme.text },
-            { label: "Discovery", value: `${discoveryScore}/100`, accent: theme.accent },
-          ].map((s) => (
-            <div key={s.label} style={{ padding: "22px 20px", borderRadius: 20, background: hexToRgba(theme.surface, 0.55), border: `1px solid ${hexToRgba(theme.text, 0.08)}` }}>
-              <div style={{ fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", color: theme.muted, fontWeight: 600, marginBottom: 10 }}>{s.label}</div>
-              <div style={{ fontSize: s.label === "Minutes Listened" ? 44 : 34, fontWeight: 800, color: s.accent, lineHeight: 1 }}>{s.value}</div>
+            { label: "Discovery", value: `${discoveryScore}/100`, accent: theme.text },
+          ].map((s, idx) => (
+            <div key={s.label} style={{ padding: "22px 20px", background: idx === 0 ? theme.surface : "transparent", borderLeft: idx > 0 ? `1px solid ${hexToRgba(theme.text, 0.2)}` : "none" }}>
+              <div style={{ fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: theme.muted, fontWeight: 600, marginBottom: 10 }}>{s.label}</div>
+              <div style={{ fontSize: s.label === "Minutes" ? 44 : 34, fontWeight: 700, color: s.accent, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{s.value}</div>
             </div>
           ))}
         </div>
 
         {/* Top songs */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase", color: theme.muted }}>Top Tracks</div>
-            <div style={{ fontSize: 13, color: theme.muted }}>{topSongs.length ? `${topSongs.length} most played` : "No plays yet"}</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, borderBottom: `1px solid ${hexToRgba(theme.text, 0.2)}`, paddingBottom: 10 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: theme.muted }}>Top Tracks</div>
+            <div style={{ fontSize: 13, color: theme.muted, fontVariantNumeric: "tabular-nums" }}>{topSongs.length ? `${topSongs.length} most played` : "No plays yet"}</div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 0, flex: 1 }}>
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} style={{ height: 72, borderRadius: 16, background: hexToRgba(theme.surface, 0.45), border: `1px solid ${hexToRgba(theme.text, 0.06)}` }} />
+                <div key={i} style={{ height: 72, borderBottom: `1px solid ${hexToRgba(theme.text, 0.14)}`, background: i % 2 === 0 ? theme.surface : "transparent" }} />
               ))
             ) : topSongs.length > 0 ? (
               topSongs.map((song, i) => {
                 const w = Math.max(8, ((song.plays || 0) / maxPlays) * 100);
                 return (
-                  <div key={`${song.title}-${i}`} style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 16px", borderRadius: 16, background: hexToRgba(theme.surface, 0.45), border: `1px solid ${hexToRgba(theme.text, 0.06)}`, position: "relative", overflow: "hidden" }}>
-                    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${w}%`, background: `linear-gradient(90deg, ${hexToRgba(theme.primary, 0.18)}, ${hexToRgba(theme.primary, 0.02)})` }} />
-                    <div style={{ width: 36, fontSize: 22, fontWeight: 800, color: i === 0 ? theme.primary : theme.muted, position: "relative" }}>{String(i + 1).padStart(2, "0")}</div>
-                    <div style={{ flex: 1, minWidth: 0, position: "relative" }}>
+                  <div key={`${song.title}-${i}`} style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 14px", borderBottom: `1px solid ${hexToRgba(theme.text, 0.18)}`, position: "relative", overflow: "hidden" }}>
+                    <div style={{ position: "absolute", left: 0, bottom: 0, height: 3, width: `${w}%`, background: theme.primary }} />
+                    <div style={{ width: 38, fontSize: 22, fontWeight: 700, color: i === 0 ? theme.primary : theme.muted, fontVariantNumeric: "tabular-nums" }}>{String(i + 1).padStart(2, "0")}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 24, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.2 }}>{song.title || "Unknown Track"}</div>
                       <div style={{ fontSize: 15, color: theme.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 }}>{song.artist || "Unknown Artist"}</div>
                     </div>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: theme.primary, position: "relative", flexShrink: 0 }}>{song.plays} plays</div>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: i === 0 ? theme.primary : theme.muted, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>{song.plays} plays</div>
                   </div>
                 );
               })
             ) : (
-              <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 20, border: `1px dashed ${hexToRgba(theme.text, 0.15)}`, color: theme.muted, fontSize: 20 }}>
-                Listen to some tracks to generate your replay.
+              <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", border: `1px dashed ${hexToRgba(theme.text, 0.25)}`, color: theme.muted, fontSize: 20 }}>
+                Listen to a few tracks to build your replay.
               </div>
             )}
           </div>
@@ -500,18 +495,17 @@ const ReplayCard = forwardRef<HTMLDivElement, CardProps>(function ReplayCard(
         {/* Bottom row */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 28, gap: 24 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: theme.muted, marginBottom: 10 }}>Top Artists</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: theme.muted, marginBottom: 10 }}>Top Artists</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {(topArtists.length ? topArtists : [{ artist: "No data yet" }]).map((a, i) => (
-                <span key={`${a.artist}-${i}`} style={{ padding: "10px 14px", borderRadius: 999, background: hexToRgba(theme.primary, i === 0 ? 0.18 : 0.08), border: `1px solid ${hexToRgba(theme.primary, i === 0 ? 0.4 : 0.15)}`, fontSize: 14, fontWeight: 600, color: i === 0 ? theme.primary : theme.text, maxWidth: 220, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                <span key={`${a.artist}-${i}`} style={{ padding: "8px 14px", background: i === 0 ? theme.primary : "transparent", border: `1px solid ${i === 0 ? theme.primary : hexToRgba(theme.text, 0.25)}`, fontSize: 14, fontWeight: 600, color: i === 0 ? theme.bg : theme.text, maxWidth: 220, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {a.artist}
                 </span>
               ))}
             </div>
           </div>
           <div style={{ textAlign: "right", flexShrink: 0 }}>
-            <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: "-0.02em" }}>strumm<span style={{ color: theme.primary }}>.</span></div>
-            <div style={{ fontSize: 12, color: theme.muted, letterSpacing: "0.12em", textTransform: "uppercase", marginTop: 4 }}>Your music, your stats</div>
+            <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.04em" }}>strumm</div>
           </div>
         </div>
 

@@ -117,6 +117,16 @@ export default function SettingsPage() {
   // Active tab
   const [activeSection, setActiveSection] = useState<string>("profile");
 
+  // Sync local profile form fields when user hydrates/updates
+  useEffect(() => {
+    if (!user) return;
+    setDisplayName((prev) => prev || user.displayName || "");
+    setUsername((prev) => prev || user.username || "");
+    setAvatar((prev) => prev || user.avatar || "");
+    setNewEmail((prev) => prev || user.email || "");
+    setShowDiscoveryMix(user.settings?.showDiscoveryMix !== false);
+  }, [user]);
+
   // Fetch sessions on mount
   useEffect(() => {
     if (!user) return;
@@ -535,10 +545,10 @@ export default function SettingsPage() {
     <div className="space-y-8 max-w-6xl soft-enter">
       {/* Header */}
       <header className="reform-panel p-6 sm:p-8">
-        <span className="reform-chip">Control Panel</span>
-        <h1 className="reform-heading-xl text-text mt-3">Set<span className="text-primary">tings</span></h1>
-        <p className="mt-3 text-sm sm:text-base text-muted font-medium max-w-2xl">
-          Tune your profile, security, playback, and appearance with a bolder control surface.
+        <span className="reform-chip">Preferences</span>
+        <h1 className="reform-heading-xl text-text mt-3">Settings</h1>
+        <p className="mt-3 text-sm text-muted max-w-2xl">
+          Manage your profile, security, playback, and theme.
         </p>
       </header>
 
@@ -651,7 +661,7 @@ export default function SettingsPage() {
                 </div>
                 {emailError && <ErrorBanner message={emailError} icon={AlertCircle} />}
                 {emailSuccess && <SuccessBanner message={emailSuccess} icon={CheckCircle2} />}
-                <button type="submit" disabled={emailLoading || !newEmail || !emailPassword} className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
+                <button type="submit" disabled={emailLoading || !newEmail || !emailPassword} className="w-full py-2.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
                   <RefreshCw className="w-4 h-4" aria-hidden="true" />
                   {emailLoading ? "Updating email..." : "Update Email"}
                 </button>
@@ -685,7 +695,7 @@ export default function SettingsPage() {
                 </div>
                 {pwError && <ErrorBanner message={pwError} icon={AlertCircle} />}
                 {pwSuccess && <SuccessBanner message={pwSuccess} icon={CheckCircle2} />}
-                <button type="submit" disabled={pwLoading || !currentPassword || !newPassword || !confirmPassword} className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
+                <button type="submit" disabled={pwLoading || !currentPassword || !newPassword || !confirmPassword} className="w-full py-2.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50">
                   <RefreshCw className="w-4 h-4" aria-hidden="true" />
                   {pwLoading ? "Changing password..." : "Update Password"}
                 </button>
@@ -859,7 +869,7 @@ export default function SettingsPage() {
               <button
                 onClick={handleExportData}
                 disabled={exportLoading}
-                className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
+                className="w-full py-2.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 {exportLoading ? "Preparing your data..." : "Download My Data"}

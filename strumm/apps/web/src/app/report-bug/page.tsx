@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import Link from "next/link";
 import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -46,7 +47,7 @@ export default async function ReportBugPage() {
           <p className="text-xs text-muted mb-1">Send bug reports to:</p>
           <a href="mailto:support@strumm.me" className="text-sm text-primary hover:underline font-semibold">support@strumm.me</a>
         </div>
-        <p className="text-xs text-muted leading-relaxed">For security vulnerabilities, please use our <a href="/security" className="text-primary hover:underline">Security page</a> instead.</p>
+        <p className="text-xs text-muted leading-relaxed">For security vulnerabilities, please use our <Link href="/security" className="text-primary hover:underline">Security page</Link> instead.</p>
       </div>
     </div>
     </>

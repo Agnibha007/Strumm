@@ -186,13 +186,13 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
           if (json.data.isSynced && parsedLyrics.length > 0) {
             setLyrics(parsedLyrics);
           } else {
-            setPlainLyrics(plain ? unescapeHtml(plain) : "Lyrics are synced to sound, but timestamps are missing.");
+            setPlainLyrics(plain ? unescapeHtml(plain) : "Timed lyrics are unavailable for this track.");
           }
         } else {
-          setPlainLyrics("Lyrics not found. Curation engine is ready.");
+          setPlainLyrics("Lyrics are unavailable for this track.");
         }
       } catch (e) {
-        setPlainLyrics("Offline fallback. Lyrics curating soon.");
+        setPlainLyrics("Offline — lyrics unavailable.");
       } finally {
         setLyricsLoading(false);
       }
@@ -245,7 +245,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
     if (idxToRemove === currentIndex) {
       if (newQueue.length > 0) {
         newIndex = idxToRemove >= newQueue.length ? newQueue.length - 1 : idxToRemove;
-        usePlayerStore.getState().playSong(newQueue[newIndex], newQueue);
+        usePlayerStore.getState().playSong(newQueue[newIndex], newQueue, { preserveRadio: true });
       } else {
         usePlayerStore.setState({ currentSong: null, currentIndex: -1, isPlaying: false, queue: [] });
       }
@@ -342,11 +342,11 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
   };
 
   return (
-    <motion.div
-        initial={{ backdropFilter: "blur(0px)" }}
-        animate={{ backdropFilter: "blur(24px)" }}
-        transition={{ duration: 0.35, ease: "easeOut" }}
-        className={`fixed inset-0 z-50 bg-background/95 flex flex-col p-4 md:p-6 lg:p-8 xl:p-12 text-text overflow-x-hidden select-none transition-all ${effectiveShowLyrics ? "overflow-y-hidden" : "overflow-y-auto"}`}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.16, ease: "linear" }}
+        className={`fixed inset-0 z-50 bg-background flex flex-col p-4 md:p-6 lg:p-8 text-text overflow-x-hidden select-none ${effectiveShowLyrics ? "overflow-y-hidden" : "overflow-y-auto"}`}
       >
       {/* Header bar */}        <div className="flex justify-between items-start md:items-center z-20 flex-shrink-0 border-b border-border/20 pb-3 md:pb-4 gap-2 max-w-7xl w-full mx-auto">
         <button 
@@ -384,10 +384,10 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                 setShowLyrics(nextVal);
                 localStorage.setItem("strumm-show-lyrics", String(nextVal));
               }}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-bold cursor-pointer transition-all ${
+              className={`flex items-center gap-2 px-3 py-1.5 border text-xs font-medium cursor-pointer transition ${
                 effectiveShowLyrics
-                  ? "bg-primary border-primary text-text shadow-md box-glow"
-                  : "bg-surface-elevated/40 border-border/30 text-muted hover:text-text hover:border-primary/50"
+                  ? "bg-primary border-primary text-[var(--text-on-primary)]"
+                  : "bg-background border-border text-muted hover:text-text hover:border-border-strong"
               }`}
               aria-pressed={effectiveShowLyrics}
               title={effectiveShowLyrics ? "Hide Lyrics" : "Show Lyrics"}
@@ -400,10 +400,10 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
 
           <button
             onClick={() => currentSong && toggleLike(currentSong).catch(console.error)}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-bold cursor-pointer transition-all ${
+              className={`flex items-center gap-2 px-3 py-1.5 border text-xs font-medium cursor-pointer transition ${
               isLiked
-                ? "bg-primary/20 border-primary text-primary shadow-md box-glow"
-                : "border-border/30 bg-surface-elevated/40 text-muted hover:text-primary hover:border-primary/50"
+                ? "bg-surface border-primary text-primary"
+                : "border-border bg-background text-muted hover:text-primary hover:border-primary"
             }`}
             aria-pressed={isLiked}
             title={isLiked ? "Unlike" : "Like"}
@@ -456,13 +456,13 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
             {/* Album Cover Card */}
             <div className={`relative group flex items-center justify-center ${effectiveShowLyrics ? "hidden lg:block" : "flex"}`}>
               <div
-                className={`overflow-hidden rounded-2xl md:rounded-3xl border border-border/40 relative shadow-[0_25px_60px_rgba(0,0,0,0.65)] bg-surface-elevated transition-all duration-500 max-w-full ${
+                className={`overflow-hidden border border-border relative bg-surface max-w-full ${
                   effectiveShowLyrics 
                     ? "w-48 h-48 md:w-56 md:h-56 lg:w-72 lg:h-72 xl:w-80 xl:h-80" 
-                    : "w-[70vw] h-[70vw] sm:w-72 sm:h-72 md:w-80 md:h-80 lg:w-96 lg:h-96 xl:w-[420px] xl:h-[420px]"
+                    : "w-[70vw] h-[70vw] sm:w-72 sm:h-72 md:w-80 md:h-80 lg:w-96 lg:h-96 xl:w-[400px] xl:h-[400px]"
                 }`}
               >
-                <SongArtwork song={currentSong} className="w-full h-full rounded-2xl md:rounded-3xl" iconClassName="w-14 h-14" priority quality={ARTWORK_QUALITY_FULL} dataSaver={audioQuality === "data-saver"} sizes="(max-width: 640px) 70vw, (max-width: 768px) 288px, (max-width: 1024px) 320px, 384px" />
+                <SongArtwork song={currentSong} className="w-full h-full object-cover" iconClassName="w-14 h-14" priority quality={ARTWORK_QUALITY_FULL} dataSaver={audioQuality === "data-saver"} sizes="(max-width: 640px) 70vw, (max-width: 768px) 288px, (max-width: 1024px) 320px, 384px" />
               </div>
             </div>
 
@@ -491,16 +491,16 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               effectiveShowLyrics ? "hidden lg:flex lg:items-center" : "flex items-center"
             }`}>
               <span className="text-[10px] tracking-wider uppercase font-semibold text-muted/60">Speed Control</span>
-              <div className="flex items-center gap-1 bg-surface-elevated/40 border border-border/30 p-1 rounded-full w-fit backdrop-blur-md">
+              <div className="flex items-center border border-border bg-background w-fit">
                 {SPEED_OPTIONS.map((rate) => (
                   <button
                     key={rate}
                     onClick={() => setPlaybackRate(rate)}
                     title={`Set playback speed to ${rate}x`}
-                    className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition ${
+                    className={`px-3 py-1 text-[11px] font-mono tabular-nums cursor-pointer transition border-r last:border-r-0 border-border ${
                       playbackRate === rate
-                        ? "bg-primary text-text shadow-md box-glow"
-                        : "text-muted hover:text-text hover:bg-surface-elevated/60"
+                        ? "bg-primary text-[var(--text-on-primary)] font-semibold"
+                        : "text-muted hover:text-text hover:bg-surface-hover"
                     }`}
                   >
                     {rate}x
@@ -532,7 +532,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                   }}
                   className="w-full h-1 bg-border/40 group-hover:h-1.5 rounded-full appearance-none cursor-pointer accent-primary focus:outline-none transition-all"
                   style={{
-                    background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${progressPercent}%, rgba(255,255,255,0.05) ${progressPercent}%, rgba(255,255,255,0.05) 100%)`
+                    background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${progressPercent}%, var(--border) ${progressPercent}%, var(--border) 100%)`
                   }}
                 />
               </div>
@@ -566,16 +566,15 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               </motion.button>
               
               <motion.button 
-                whileHover={{ scale: 1.12 }}
-                whileTap={{ scale: 0.88 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={togglePlay} 
-                className="p-4 bg-text text-background rounded-full cursor-pointer transition shadow-xl flex items-center justify-center box-glow"
+                className="p-4 bg-text text-background hover:bg-primary hover:text-[var(--text-on-primary)] cursor-pointer transition flex items-center justify-center"
                 title={isPlaying ? "Pause" : "Play"}
               >
                 {isPlaying ? (
-                  <Pause className="w-5 h-5 fill-current text-background" />
+                  <Pause className="w-5 h-5 fill-current" />
                 ) : (
-                  <Play className="w-5 h-5 fill-current translate-x-0.5 text-background" />
+                  <Play className="w-5 h-5 fill-current translate-x-0.5" />
                 )}
               </motion.button>
               
@@ -679,7 +678,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                 onChange={(e) => setVolume(parseFloat(e.target.value))}
                 className="w-full h-1 bg-border/40 rounded-full appearance-none cursor-pointer accent-primary focus:outline-none"
                 style={{
-                  background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${volume * 100}%, rgba(255,255,255,0.05) ${volume * 100}%, rgba(255,255,255,0.05) 100%)`
+                  background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${volume * 100}%, var(--border) ${volume * 100}%, var(--border) 100%)`
                 }}
               />
             </div>
@@ -688,26 +687,26 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
 
           {/* Right Side: Lyrics Section */}
         {effectiveShowLyrics && (
-            <div className="flex flex-col lg:h-full bg-surface-elevated/20 border border-border/30 rounded-3xl p-3 md:p-4 lg:p-6 min-h-0 overflow-hidden backdrop-blur-md w-full transition-all">
-              <div className="flex justify-between items-center border-b border-border/20 pb-3 mb-3 flex-shrink-0">
+            <div className="flex flex-col lg:h-full bg-surface border border-border p-4 lg:p-6 min-h-0 overflow-hidden w-full">
+              <div className="flex justify-between items-center border-b border-border pb-3 mb-3 flex-shrink-0">
                 <div className="flex items-center gap-2">
                   <Mic2 className="w-4 h-4 text-primary" />
-                  <span className="text-xs tracking-wider uppercase font-semibold text-muted">Lyrics Curation</span>
+                  <span className="text-xs font-medium text-muted">Lyrics</span>
                 </div>
                 {lyrics && (
-                  <span className="text-[10px] text-muted/50 tracking-wide font-medium">Click line to jump</span>
+                  <span className="text-[11px] text-muted">Click a line to jump</span>
                 )}
               </div>
 
               {/* Scrolling Container */}
               <div 
                 ref={scrollContainerRef}
-                className="flex-1 overflow-y-auto overflow-x-hidden pr-1 md:pr-2 space-y-3 md:space-y-4 lg:space-y-5 text-center min-h-0"
+                className="flex-1 overflow-y-auto overflow-x-hidden pr-1 md:pr-2 space-y-3 text-left min-h-0"
               >
                 {lyricsLoading ? (
                   <div className="flex flex-col items-center justify-center h-full gap-2 text-muted py-12">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                    <span className="text-xs">Extracting syllables...</span>
+                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                    <span className="text-xs">Loading lyrics...</span>
                   </div>
                 ) : lyrics ? (
                   lyrics.map((line, idx) => {
@@ -720,10 +719,10 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                           playerRef?.seekTo(line.time);
                           setCurrentTime(line.time);
                         }}
-                        className={`transition-all duration-300 py-1.5 cursor-pointer leading-relaxed text-lg md:text-xl lg:text-2xl font-editorial font-bold whitespace-normal wrap-anywhere break-words w-full max-w-full ${
+                        className={`transition py-1 cursor-pointer leading-snug text-lg md:text-xl lg:text-2xl font-editorial font-semibold whitespace-normal break-words w-full max-w-full border-l-2 pl-3 ${
                           isActive 
-                            ? "text-text scale-105 py-2.5" 
-                            : "text-muted/40 hover:text-muted/60 hover:scale-[1.01]"
+                            ? "text-text border-primary" 
+                            : "text-muted/60 hover:text-text border-transparent"
                         }`}
                       >
                         {line.text}
@@ -731,17 +730,11 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                     );
                   })
                 ) : (
-                  <div className="whitespace-pre-line break-words wrap-anywhere py-8 text-text/90 leading-relaxed font-editorial text-center italic text-base md:text-lg">
+                  <div className="whitespace-pre-line break-words py-6 text-text/90 leading-relaxed text-left text-sm md:text-base">
                     {plainLyrics}
                   </div>
                 )}
               </div>
-
-              {lyricsSource !== "ytmusic" && (
-                <div className="mt-2 text-center text-[9px] text-muted/40 tracking-wider uppercase flex-shrink-0">
-                  Synced with Strumm Curation Engine
-                </div>
-              )}
             </div>
           )}
 
@@ -825,7 +818,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                       >
                         <button
                           onClick={() => {
-                            usePlayerStore.getState().playSong(s, queue);
+                            usePlayerStore.getState().playSong(s, queue, { preserveRadio: true });
                           }}
                           className="flex items-center gap-3 text-left cursor-pointer flex-grow min-w-0 pointer-events-auto"
                         >

@@ -233,7 +233,7 @@ export default function PodcastShowClient({ params }: PodcastShowPageProps) {
           className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-semibold shadow-md cursor-pointer transition select-none ${
             following
               ? "bg-surface-elevated hover:bg-surface border border-border text-text"
-              : "bg-primary hover:bg-primary-hover text-white"
+              : "bg-primary hover:bg-primary-hover text-[var(--text-on-primary)]"
           }`}
         >
           {following ? (
@@ -300,7 +300,7 @@ export default function PodcastShowClient({ params }: PodcastShowPageProps) {
                     <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                       <button
                         onClick={() => handlePlayEpisode(episode, false)}
-                        className="px-4 py-2 bg-surface-elevated hover:bg-primary text-text hover:text-white border border-border/80 hover:border-primary/20 text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer transition select-none"
+                        className="px-4 py-2 bg-surface-elevated hover:bg-primary text-text hover:text-[var(--text-on-primary)] border border-border/80 hover:border-primary/20 text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer transition select-none"
                       >
                         <Play className="w-3.5 h-3.5 fill-current" />
                         Stream Episode
@@ -325,7 +325,7 @@ export default function PodcastShowClient({ params }: PodcastShowPageProps) {
                       {episode.videoAvailable && (
                         <button
                           onClick={() => handlePlayEpisode(episode, true)}
-                          className="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer transition select-none"
+                          className="px-4 py-2 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg flex items-center gap-2 cursor-pointer transition select-none"
                         >
                           <Play className="w-3.5 h-3.5 fill-current" />
                           Watch Video

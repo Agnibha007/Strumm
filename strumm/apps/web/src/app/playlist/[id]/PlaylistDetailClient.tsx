@@ -80,7 +80,11 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
   const handleShufflePlay = () => {
     const targetSongs = searchQuery ? filteredSongs : (playlist?.songs || []);
     if (targetSongs.length === 0) return;
-    const shuffled = [...targetSongs].sort(() => Math.random() - 0.5);
+    const shuffled = [...targetSongs];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     recordPlayed({ id, name: playlist?.name || "", songCount: targetSongs.length, coverUrl: playlist?.songs?.[0]?.thumbnail || undefined });
     playSong(shuffled[0], shuffled);
   };
@@ -421,7 +425,7 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
           <button
             onClick={handlePlayAll}
             disabled={playlist.songs.length === 0}
-            className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg flex items-center gap-2 shadow-md cursor-pointer transition select-none disabled:opacity-50"
+            className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg flex items-center gap-2 shadow-md cursor-pointer transition select-none disabled:opacity-50"
           >
             <Play className="w-4 h-4 fill-current" />
             Play Folder
@@ -732,7 +736,7 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
                 <button
                   onClick={handleManageCollab}
                   disabled={!collabUserId.trim()}
-                  className="px-3 py-2 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-hover transition cursor-pointer disabled:opacity-50"
+                  className="px-3 py-2 bg-primary text-[var(--text-on-primary)] text-xs font-semibold rounded-lg hover:bg-primary-hover transition cursor-pointer disabled:opacity-50"
                 >
                   <UserPlus className="w-4 h-4" />
                 </button>

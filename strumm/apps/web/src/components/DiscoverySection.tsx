@@ -7,16 +7,21 @@ import { authFetch } from "web/lib/auth-client";
 import { apiUrl, cleanText } from "web/lib/api";
 import SongArtwork from "web/components/SongArtwork";
 import { ARTWORK_QUALITY_MEDIUM } from "web/lib/media";
-import { Play, Sparkles, Loader2, Radio } from "lucide-react";
+import Link from "next/link";
+import { Play, Loader2, Radio, Plus } from "lucide-react";
 import { Song } from "@strumm/types";
+import { useNotificationStore } from "web/store/useNotificationStore";
+
+type RecommendedSong = Song & { reason?: string };
 
 export default function DiscoverySection({ token }: { token: string | null }) {
-  const { playSong, isRadio, isRadioLoading, triggerRadio } = usePlayerStore();
+  const { playSong, addToQueue, isRadio, isRadioLoading, triggerRadio } = usePlayerStore();
+  const notify = useNotificationStore((s) => s.show);
   const { isAnimated } = useThemeStore();
-  const [recommendations, setRecommendations] = useState<Song[]>([]);
+  const [recommendations, setRecommendations] = useState<RecommendedSong[]>([]);
   const [transitioningIndices, setTransitioningIndices] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   const isAnimatedRef = useRef(isAnimated);
 
   useEffect(() => {
@@ -27,7 +32,6 @@ export default function DiscoverySection({ token }: { token: string | null }) {
     if (!token) return;
     let active = true;
 
-    // Load from local storage immediately on mount
     let cached: Song[] = [];
     try {
       const stored = localStorage.getItem("strumm_last_recommendations");
@@ -35,7 +39,7 @@ export default function DiscoverySection({ token }: { token: string | null }) {
         cached = JSON.parse(stored);
         if (Array.isArray(cached) && cached.length > 0) {
           setRecommendations(cached);
-          setLoading(false); // We have cached data, hide skeleton
+          setLoading(false);
         }
       }
     } catch (e) {
@@ -53,42 +57,30 @@ export default function DiscoverySection({ token }: { token: string | null }) {
 
       for (let i = 0; i < newSongs.length; i++) {
         if (!active) return;
-        setTransitioningIndices(prev => [...prev, i]);
-        
-        // Wait for fade-out animation to complete (150ms)
-        await new Promise(resolve => setTimeout(resolve, 150));
+        setTransitioningIndices((prev) => [...prev, i]);
+        await new Promise((resolve) => setTimeout(resolve, 100));
         if (!active) return;
-        
-        setRecommendations(prev => {
+
+        setRecommendations((prev) => {
           const next = [...prev];
           next[i] = newSongs[i];
           return next;
         });
-        
-        // Let state settle briefly
-        await new Promise(resolve => setTimeout(resolve, 50));
+
+        await new Promise((resolve) => setTimeout(resolve, 40));
         if (!active) return;
-        
-        // Trigger fade-in
-        setTransitioningIndices(prev => prev.filter(idx => idx !== i));
-        
-        // Wait between updating cards
-        await new Promise(resolve => setTimeout(resolve, 200));
+        setTransitioningIndices((prev) => prev.filter((idx) => idx !== i));
       }
 
       if (!active) return;
       if (newSongs.length < currentList.length) {
         setRecommendations(newSongs);
       }
-
       localStorage.setItem("strumm_last_recommendations", JSON.stringify(newSongs));
     };
 
     const fetchData = async () => {
-      // If no cached data exists, show the skeleton
-      if (cached.length === 0) {
-        setLoading(true);
-      }
+      if (cached.length === 0) setLoading(true);
       try {
         const resp = await authFetch(apiUrl("/explore-mix"), {
           headers: { Authorization: `Bearer ${token}` },
@@ -96,9 +88,10 @@ export default function DiscoverySection({ token }: { token: string | null }) {
         const json = await resp.json();
         if (json.success && json.data && active) {
           const newSongs: Song[] = json.data.songs || [];
-          
+
           if (cached.length > 0) {
-            const isDifferent = newSongs.length !== cached.length || 
+            const isDifferent =
+              newSongs.length !== cached.length ||
               newSongs.some((song, idx) => song.videoId !== cached[idx]?.videoId);
 
             if (isDifferent) {
@@ -114,12 +107,10 @@ export default function DiscoverySection({ token }: { token: string | null }) {
             localStorage.setItem("strumm_last_recommendations", JSON.stringify(newSongs));
           }
         }
-      } catch (e) {
+      } catch {
         console.warn("Failed to load recommendations.");
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     };
 
@@ -131,109 +122,127 @@ export default function DiscoverySection({ token }: { token: string | null }) {
     };
   }, [token]);
 
-  if (loading) {
-    return <DiscoverySkeleton />;
-  }
+  if (loading) return <DiscoverySkeleton />;
 
   return (
-    // This mix is built by the deterministic recommendation engine from the
-    // signed-in user's own listening history, likes, and top artists — the AI
-    // layer is not on this code path, so the label must not claim otherwise.
-    <section aria-label="Personalized music recommendations">
-      <div className="space-y-4">
-        <header className="flex items-center justify-between border-b border-border/20 pb-2">
-          <h2 className="font-editorial text-2xl text-text font-bold flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-primary" />
-            Discovery Mix
-          </h2>
-          <span className="text-[10px] text-muted uppercase tracking-wider font-semibold">Based on your listening</span>
-        </header>
+    <section aria-label="Personalized music recommendations" className="space-y-4">
+      <header className="flex items-baseline justify-between border-b border-border pb-2.5">
+        <h2 className="font-editorial text-xl text-text font-bold">Discovery Mix</h2>
+        <span className="text-xs text-muted">Based on your listening</span>
+      </header>
 
-        {recommendations.length === 0 ? (
-          <div className="text-center py-10 bg-surface/30 border border-border/40 rounded-xl">
-            <p className="text-xs text-muted">No recommendations available yet.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {recommendations.map((song, idx) => {
-              const isTransitioning = transitioningIndices.includes(idx);
-              // Songs arrive from several providers and can carry HTML entities;
-              // decode for display so the mix matches the player.
-              const title = cleanText(song.title || "", 200);
-              const artist = cleanText(song.artist || "", 120);
-              return (
-                <article
-                  key={`rec-${song.videoId}-${idx}`}
-                  className={`p-3 bg-surface/40 border border-border/40 hover:bg-surface hover:border-border/80 rounded-xl group ${
-                    isAnimated ? "transition-all duration-300 transform" : ""
-                  } ${
-                    isTransitioning ? "opacity-0 scale-95 pointer-events-none" : "opacity-100 scale-100"
-                  }`}
-                >
-                <div className="flex items-center gap-3 text-left w-full cursor-pointer">
+      {recommendations.length === 0 ? (
+        <div className="py-10 px-4 border border-border bg-surface space-y-3">
+          <p className="text-sm text-muted">Play a few tracks to build your mix.</p>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("strumm:focus-search"))}
+            className="inline-block px-3 py-1.5 border border-border text-text text-xs font-medium hover:bg-text hover:text-background transition cursor-pointer"
+          >
+            Find a track
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-0 border-t border-border">
+          {recommendations.map((song, idx) => {
+            const isTransitioning = transitioningIndices.includes(idx);
+            const title = cleanText(song.title || "", 200);
+            const artist = cleanText(song.artist || "", 120);
+            return (
+              <article
+                key={`rec-${song.videoId}-${idx}`}
+                className={`border-b border-border group hover:bg-surface-hover transition ${
+                  isTransitioning ? "opacity-0" : "opacity-100"
+                }`}
+              >
+                <div className="flex items-center gap-3 py-2.5 px-1.5 w-full">
                   <button
+                    type="button"
                     onClick={() => playSong(song, recommendations)}
-                    className="flex items-center gap-3 flex-1 min-w-0"
+                    className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
                   >
-                    <figure className="w-12 h-12 rounded overflow-hidden flex-shrink-0 relative m-0">
-                      <SongArtwork song={song} className="w-full h-full object-cover" quality={ARTWORK_QUALITY_MEDIUM} />
-                      <figcaption className="sr-only">{title} by {artist}</figcaption>
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <figure className="w-12 h-12 overflow-hidden flex-shrink-0 relative m-0 border border-border bg-surface">
+                      <SongArtwork
+                        song={song}
+                        className="w-full h-full object-cover"
+                        quality={ARTWORK_QUALITY_MEDIUM}
+                      />
+                      <figcaption className="sr-only">
+                        {title} by {artist}
+                      </figcaption>
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
                         <Play className="w-4 h-4 text-white fill-current" />
                       </div>
                     </figure>
-                    <div className="min-w-0 flex-grow">
-                      <div className="font-editorial text-sm font-bold text-text truncate group-hover:text-primary transition">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-text truncate group-hover:text-primary transition">
                         {title}
                       </div>
-                      <div className="text-[10px] text-muted truncate mt-0.5">
-                        {artist}
-                      </div>
+                      <div className="text-xs text-muted truncate mt-0.5">{artist}</div>
+                      {song.reason && (
+                        <div className="text-[11px] text-muted/80 truncate mt-0.5">{song.reason}</div>
+                      )}
                     </div>
                   </button>
                   <button
+                    type="button"
+                    onClick={() => {
+                      addToQueue(song);
+                      notify(`Added "${title}" to queue`, "success", 2200);
+                    }}
+                    className="p-2 transition flex-shrink-0 cursor-pointer text-muted hover:text-text opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    title="Add to queue"
+                    aria-label={`Add ${title} to queue`}
+                  >
+                    <Plus className="w-4 h-4" strokeWidth={1.6} />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => triggerRadio(song.videoId)}
                     disabled={isRadioLoading}
-                    className={`p-2 rounded-lg transition flex-shrink-0 self-center ${isRadioLoading ? "animate-pulse" : isRadio ? "text-primary text-glow" : "text-muted hover:text-primary opacity-0 group-hover:opacity-100"}`}
-                    title={isRadioLoading ? "Loading radio..." : isRadio ? "Radio active" : "Start Radio from this song"}
+                    className={`p-2 transition flex-shrink-0 cursor-pointer ${
+                      isRadioLoading
+                        ? "animate-pulse text-primary"
+                        : isRadio
+                        ? "text-primary"
+                        : "text-muted hover:text-primary opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    }`}
+                    title={isRadioLoading ? "Loading radio..." : "Start radio from this track"}
+                    aria-label={`Start radio from ${title}`}
                   >
-                    {isRadioLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Radio className="w-4 h-4" />}
+                    {isRadioLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Radio className="w-4 h-4" strokeWidth={1.6} />
+                    )}
                   </button>
                 </div>
               </article>
-              );
-            })}
-          </div>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
 
 export function DiscoverySkeleton() {
   return (
-    <section aria-label="Personalized music recommendations">
-      <div className="space-y-4 animate-pulse">
-        <header className="flex items-center justify-between border-b border-border/20 pb-2">
-          <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded bg-primary/30" />
-            <div className="h-5 w-28 bg-border/40 rounded" />
-          </div>
-          <div className="h-3 w-16 bg-border/40 rounded" />
-        </header>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="p-3 rounded-xl bg-surface/30 border border-border/40">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded bg-border/40 flex-shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3 w-3/4 bg-border/40 rounded" />
-                  <div className="h-2 w-1/2 bg-border/30 rounded" />
-                </div>
-              </div>
+    <section aria-label="Personalized music recommendations" className="space-y-4 animate-pulse">
+      <header className="flex items-baseline justify-between border-b border-border pb-2.5">
+        <div className="h-5 w-32 bg-surface" />
+        <div className="h-3 w-24 bg-surface" />
+      </header>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="py-2.5 border-b border-border flex items-center gap-3">
+            <div className="w-12 h-12 bg-surface flex-shrink-0" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 w-3/4 bg-surface" />
+              <div className="h-3 w-1/2 bg-surface" />
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     </section>
   );

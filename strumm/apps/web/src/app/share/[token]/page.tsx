@@ -205,7 +205,7 @@ export default function SharePage({ params }: SharePageProps) {
         {/* Play button action */}
         <button
           onClick={handlePlayContent}
-          className="w-full py-3 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition select-none shadow-lg"
+          className="w-full py-3 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition select-none shadow-lg"
         >
           {user ? <Play className="w-4 h-4 fill-current" /> : <LogIn className="w-4 h-4" />}
           {user ? "Play in Strumm App" : "Sign in to play"}

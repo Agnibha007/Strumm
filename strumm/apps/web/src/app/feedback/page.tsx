@@ -249,7 +249,7 @@ export default function FeedbackPage() {
           <button
             type="submit"
             disabled={submitting || !title.trim() || !description.trim()}
-            className="w-full py-3 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full py-3 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {submitting ? (
               <>

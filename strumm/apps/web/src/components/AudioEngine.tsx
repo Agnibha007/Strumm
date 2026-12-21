@@ -140,6 +140,11 @@ export default function AudioEngine() {
   const prevIsPlayingRef = useRef<boolean>(false);
   const hasTriggeredCrossfadeRef = useRef<boolean>(false);
   const crossfadeAdvancedRef = useRef<boolean>(false);
+  // One-shot marker set by finalizeCrossfadeAdvance() and consumed by the
+  // track-change effect so manual skips can clear stale crossfade latches
+  // without clobbering a real crossfade advance (switchToIframeSurface clears
+  // crossfadeAdvancedRef before the track-change effect runs).
+  const crossfadeTrackChangeRef = useRef<boolean>(false);
   const crossfadePendingFadeInRef = useRef<boolean>(false);
   // Wall-clock time the pending fade-in was armed. Used by the background
   // bailout so it can unstick a muted ramp even when playback events are
@@ -190,11 +195,11 @@ export default function AudioEngine() {
   // element in hidden tabs, so none of the normal advance paths fire).
   const backgroundEnterRef = useRef<{ videoId: string; positionMs: number; enterMs: number } | null>(null);
   // Consecutive playback-error counter. Prevents the onError → next() → onError
-  // loop that occurs when multiple songs in the queue fail to load (e.g. all
-  // blocked in the user's region). After MAX_CONSECUTIVE_ERRORS failures the
-  // queue stops advancing so the user sees a clear error instead of an endless
-  // silent skip cycle.
   const consecutiveErrorsRef = useRef<number>(0);
+  // Target resume position (seconds) during a non-staged host-audio handoff.
+  // Prevents an early `timeupdate` at 0:00 (fired before `loadedmetadata` seeks)
+  // from overwriting store.currentTime and restarting the song from the top.
+  const pendingResumeSeekRef = useRef<{ videoId: string; position: number } | null>(null);
 
   // True-overlap crossfade state: while the outgoing (iframe / host-audio) track
   // fades out over its final seconds, the PREDICTED next track's direct stream is
@@ -492,6 +497,7 @@ export default function AudioEngine() {
       return;
     }
     crossfadeAdvancedRef.current = true;
+    crossfadeTrackChangeRef.current = true;
     crossfadePendingFadeInRef.current = true;
     crossfadeFadeInStartedAtRef.current = Date.now();
     // The queue moved — kill the finished stream (guaranteed). In the bail
@@ -553,6 +559,11 @@ export default function AudioEngine() {
         applyCrossfadeVolume(1);
         return true;
       }
+      if (usePlayerStore.getState().repeatMode === "one") {
+        abandonCrossfade();
+        applyCrossfadeVolume(1);
+        return true;
+      }
       if (evaluateCrossfadeTick(curr, dur, true, usePlayerStore.getState().repeatMode) === "cancel-fade") {
         abandonCrossfade();
         applyCrossfadeVolume(1);
@@ -561,11 +572,13 @@ export default function AudioEngine() {
       if (crossfadeWindowComplete(curr, dur)) {
         // Outgoing track reached silence. Advance exactly once per track; the
         // flag neutralises the near-end advance, the natural `ended`, and the
-        // background watchdog.
+        // background watchdog. Keep the outgoing surface SILENT rather than
+        // calling applyCrossfadeVolume(1) after clearing bgCrossfadeRef (which
+        // would burst the old track at 100% right before pauseVideo/silence).
         bgCrossfadeRef.current = false;
         hasTriggeredCrossfadeRef.current = false;
         handledTrackEndRef.current = true;
-        applyCrossfadeVolume(1);
+        setPlayerVolume(0);
         pauseStaleIframeSurface();
         finalizeCrossfadeAdvance();
       } else {
@@ -872,19 +885,21 @@ export default function AudioEngine() {
         currentBackgroundVideoIdRef.current = videoId;
         // The iframe is idle now; force a future iframe handoff to fresh-load.
         currentVideoIdRef.current = null;
-        // The overlap ramp already blended this song in, so there is no
-        // position-driven fade-in left to run. Clear the latch BEFORE computing
-        // the volume below, so `activationRatio` isn't reading a ramp that no
-        // longer applies.
+        // The overlap ramp already blended this song in — finish any remaining
+        // fraction smoothly instead of snapping straight to 100% (which caused
+        // an audible jump when the outgoing track ended before the incoming
+        // track's 8s ramp finished, e.g. after buffering or seeking late).
         crossfadePendingFadeInRef.current = false;
         crossfadeFadeInStartedAtRef.current = null;
+        let overlapStartRatio = 1;
         try {
           stagedEl.preload = "auto";
           stagedEl.loop = false;
-          stagedEl.volume = activationRatio(stagedEl) * usePlayerStore.getState().volume;
+          const livePos = stagedEl.currentTime;
+          overlapStartRatio = crossfadeOverlapFadeInRatio(livePos);
+          stagedEl.volume = overlapStartRatio * usePlayerStore.getState().volume;
           // Preserve the live position instead of the 0:00 the store reset to
           // at the boundary — the stream has been playing for ~5 seconds.
-          const livePos = stagedEl.currentTime;
           if (isFinite(livePos)) setCurrentTime(livePos);
           if (isFinite(stagedEl.duration) && stagedEl.duration > 0) setDuration(stagedEl.duration);
         } catch (e) {}
@@ -929,10 +944,15 @@ export default function AudioEngine() {
           setPlaybackRate: (rate: number) => {
             if (htmlAudioRef.current) htmlAudioRef.current.playbackRate = rate;
           },
-        });
+        }, { preserveVolume: true });
         // The track-change effect would re-mute and ramp the fresh song — but
-        // this song is already audible at full volume; skip that reset.
+        // this song is already audible; skip that reset and smoothly finish
+        // any remaining overlap ramp if the outgoing track ended early.
         skipTrackChangeVolumeResetRef.current = true;
+        if (overlapStartRatio < 0.99 && usePlayerStore.getState().isPlaying) {
+          const remainingMs = Math.max(150, Math.round((1 - overlapStartRatio) * 1200));
+          fadeVolume(overlapStartRatio, 1, remainingMs);
+        }
         // Restage the demoted element for the NEXT predicted track so the
         // following handoff is pre-buffered too.
         if (audioQuality !== "data-saver" && prevEl) {
@@ -1037,7 +1057,7 @@ export default function AudioEngine() {
         setPlaybackRate: (rate: number) => {
           if (htmlAudioRef.current) htmlAudioRef.current.playbackRate = rate;
         },
-      });
+      }, { preserveVolume: true });
       // The staged stream was consumed by this promotion. Restage the demoted
       // element for the NEXT predicted track so the following handoff is
       // pre-buffered too (the staging effect skips this commit — its guard
@@ -1101,6 +1121,26 @@ export default function AudioEngine() {
       setPlayerVolume(0);
     }
 
+    // Snapshot the live resume position BEFORE swapping audio.src (which resets
+    // audio.currentTime to 0). Prefer the active iframe clock if it is ahead so
+    // a throttled background timer never causes the song to restart from 0:00.
+    let initialResumeAt = Math.max(0, state.currentTime || 0);
+    if (
+      playerInstanceRef.current &&
+      typeof playerInstanceRef.current.getCurrentTime === "function" &&
+      currentVideoIdRef.current === videoId
+    ) {
+      try {
+        const ytNow = playerInstanceRef.current.getCurrentTime();
+        if (isFinite(ytNow) && ytNow > initialResumeAt) initialResumeAt = ytNow;
+      } catch (e) {}
+    }
+    if (initialResumeAt > 0.5 && !crossfadeAdvancedRef.current) {
+      pendingResumeSeekRef.current = { videoId, position: initialResumeAt };
+    } else {
+      pendingResumeSeekRef.current = null;
+    }
+
     let appliedSeek = false;
     const applySeek = () => {
       if (appliedSeek) return;
@@ -1113,8 +1153,13 @@ export default function AudioEngine() {
       // stream is ready (HAVE_METADATA), where the assignment actually sticks.
       try {
         if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) {
-          const latestSeek = Math.max(0, usePlayerStore.getState().currentTime);
+          const pending =
+            pendingResumeSeekRef.current?.videoId === videoId
+              ? pendingResumeSeekRef.current.position
+              : 0;
+          const latestSeek = Math.max(pending, usePlayerStore.getState().currentTime || 0);
           audio.currentTime = latestSeek;
+          pendingResumeSeekRef.current = null;
           appliedSeek = true;
         }
       } catch (e) {}
@@ -1166,7 +1211,7 @@ export default function AudioEngine() {
       setPlaybackRate: (rate: number) => {
         if (htmlAudioRef.current) htmlAudioRef.current.playbackRate = rate;
       },
-    });
+    }, { preserveVolume: true });
     return true;
   }, [setPlayerRef, audioQuality, predictedNextVideoId, stagePreloadUrl]);
 
@@ -1264,7 +1309,7 @@ export default function AudioEngine() {
         setPlaybackQuality: (quality: string) => {
           if (typeof yt.setPlaybackQuality === "function") yt.setPlaybackQuality(quality);
         },
-      });
+      }, { preserveVolume: true });
     }
   }, [setPlayerRef]);
 
@@ -1378,7 +1423,7 @@ export default function AudioEngine() {
           if (isFinite(duration) && isFinite(position) && duration > 0) {
             navigator.mediaSession.setPositionState({
               duration: duration,
-              position: position,
+              position: Math.min(Math.max(0, position), duration),
               playbackRate: audio.playbackRate || 1.0
             });
           }
@@ -1407,9 +1452,11 @@ export default function AudioEngine() {
       if (crossfadePendingFadeInRef.current || crossfadeAdvancedRef.current) {
         // Re-arm the pending fade even when the heartbeat unstuck it during a
         // slow start — this stream just became audible and must ramp, not burst.
+        // Use applyCrossfadeVolume(1) instead of hard-forcing 0 so a brief
+        // mid-fade buffer blip preserves the current ramp position.
         crossfadePendingFadeInRef.current = true;
         crossfadeFadeInStartedAtRef.current = Date.now();
-        setPlayerVolume(0);
+        applyCrossfadeVolume(1);
       }
       // New track has taken over playback — clear the crossfade guard that was
       // set for the previous track. If it leaked, the next natural `ended`
@@ -1434,12 +1481,16 @@ export default function AudioEngine() {
       // element for the old track is being torn down and the new one is loading.
       if (transitioningRef.current) return;
       if (audio.ended) return;
-      // Ignore browser-initiated pauses in hidden tabs. When the page is
-      // backgrounded, the browser may suspend the <audio> element and fire a
-      // pause event. Treating this as a user pause sets isPlaying = false,
-      // which disables the watchdog, the heartbeat, and every other advance
-      // mechanism — leaving the queue stuck on a finished track.
-      if (document.hidden) return;
+      // On mobile browsers a hidden tab may auto-suspend the <audio> element
+      // and fire a spurious pause event. On desktop browsers (Linux/macOS/Win),
+      // hidden tabs do not auto-pause active audio — a pause event while hidden
+      // means the user pressed pause via OS media controls / MPRIS / headset.
+      const isMobileUa =
+        typeof navigator !== "undefined" &&
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (document.hidden && isMobileUa && navigator.mediaSession?.playbackState !== "paused") {
+        return;
+      }
       setPlaying(false);
       if ("mediaSession" in navigator) {
         navigator.mediaSession.playbackState = "paused";
@@ -1473,6 +1524,17 @@ export default function AudioEngine() {
       if (audio.src && isSilentAudio(audio)) return;
       const curr = audio.currentTime;
       const dur = audio.duration;
+      // Guard against overwriting store.currentTime with 0 before a pending
+      // host-audio resume seek finishes after loadedmetadata.
+      const pendingSeek = pendingResumeSeekRef.current;
+      if (
+        pendingSeek &&
+        pendingSeek.videoId === usePlayerStore.getState().currentSong?.videoId &&
+        curr < 1 &&
+        pendingSeek.position > 1
+      ) {
+        return;
+      }
       setCurrentTime(curr);
       updatePositionState(audio);
 
@@ -1496,10 +1558,15 @@ export default function AudioEngine() {
       // "fade triggered" flag from the previous track can't cancel the fade-in.
       if (transitioningRef.current) return;
 
+      // Podcasts should play out completely and clear resume progress via
+      // handlePodcastEnded — never crossfade out the end of an episode or fade
+      // in the start of the next one.
+      const isPodcastTrack = Boolean(usePlayerStore.getState().currentSong?.metadata?.audioUrl);
+
       // The crossfade, evaluated once, identically in the foreground and the
       // background (see runCrossfadeTick). It consumes the tick while a ramp is
       // active so the fade-out is never evaluated mid-fade-in.
-      if (runCrossfadeTick(curr, dur, bgOwnerIsCurrent)) return;
+      if (!isPodcastTrack && runCrossfadeTick(curr, dur, bgOwnerIsCurrent)) return;
 
       // Only sample this element when it is actually serving the CURRENT song —
       // after an advance its stream can still be firing timeupdate for the
@@ -1607,7 +1674,7 @@ export default function AudioEngine() {
     };
   }, [handlePodcastEnded, handleTrackEnded, setCurrentTime, setDuration, setPlaying]);
 
-  // Global Spacebar Play/Pause Listener
+  // Global keyboard shortcuts (Spacebar + hardware media keys while focused)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -1621,123 +1688,116 @@ export default function AudioEngine() {
       if (e.key === " " || e.code === "Space") {
         e.preventDefault();
         usePlayerStore.getState().togglePlay();
+      } else if (e.key === "MediaTrackNext" || e.code === "MediaTrackNext") {
+        e.preventDefault();
+        usePlayerStore.getState().next();
+      } else if (e.key === "MediaTrackPrevious" || e.code === "MediaTrackPrevious") {
+        e.preventDefault();
+        usePlayerStore.getState().prev();
+      } else if (e.key === "MediaPlayPause" || e.code === "MediaPlayPause") {
+        e.preventDefault();
+        usePlayerStore.getState().togglePlay();
+      } else if (e.key === "MediaPlay" || e.code === "MediaPlay") {
+        e.preventDefault();
+        if (!usePlayerStore.getState().isPlaying) usePlayerStore.getState().togglePlay();
+      } else if (e.key === "MediaPause" || e.code === "MediaPause") {
+        e.preventDefault();
+        if (usePlayerStore.getState().isPlaying) usePlayerStore.getState().togglePlay();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Media Session API for Lock-Screen Controls and Media Keys
-  // This handles hardware media buttons from headphones, keyboards, and lock screen.
-  // Handlers are registered ONCE on mount (deps []) so they are never torn down
-  // and re-created on every play/pause/track change — that gap is when hardware
-  // media keys silently stop working.
+  // Media Session API for Lock-Screen Controls and Media Keys.
+  // Registered per action so one unsupported action (e.g. "skipad") can never
+  // abort registration of the rest, and re-asserted when currentSong changes
+  // so usePlayerStore.updateMediaSession never overwrites our crossfade-safe
+  // pause/play handlers.
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
 
-    const updateMediaSessionHandlers = () => {
+    const ms = navigator.mediaSession;
+    const safeSet = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler | null,
+    ) => {
       try {
-        const ms = navigator.mediaSession;
-
-        // Set up action handlers for all media controls
-        ms.setActionHandler("play", () => {
-          const state = usePlayerStore.getState();
-          if (!state.isPlaying) {
-            state.togglePlay();
-          }
-        });
-
-        ms.setActionHandler("pause", () => {
-          const state = usePlayerStore.getState();
-          if (state.isPlaying) {
-            state.togglePlay();
-          }
-        });
-
-        ms.setActionHandler("previoustrack", () => {
-          const state = usePlayerStore.getState();
-          if (state.currentTime > 5) {
-            state.playerRef?.seekTo(0);
-            state.setCurrentTime(0);
-          } else {
-            state.prev();
-          }
-        });
-
-        ms.setActionHandler("nexttrack", () => {
-          usePlayerStore.getState().next();
-        });
-
-        ms.setActionHandler("seekto", (details) => {
-          if (details.seekTime !== undefined) {
-            const state = usePlayerStore.getState();
-            state.playerRef?.seekTo(details.seekTime);
-            state.setCurrentTime(details.seekTime);
-          }
-        });
-
-        ms.setActionHandler("seekbackward", (details) => {
-          const offset = details.seekOffset || 10;
-          const state = usePlayerStore.getState();
-          const targetTime = Math.max(0, state.currentTime - offset);
-          state.playerRef?.seekTo(targetTime);
-          state.setCurrentTime(targetTime);
-        });
-
-        ms.setActionHandler("seekforward", (details) => {
-          const offset = details.seekOffset || 10;
-          const state = usePlayerStore.getState();
-          const targetTime = Math.min(state.duration, state.currentTime + offset);
-          state.playerRef?.seekTo(targetTime);
-          state.setCurrentTime(targetTime);
-        });
-
-        ms.setActionHandler("skipad", () => {
-          usePlayerStore.getState().next();
-        });
-
-        ms.setActionHandler("stop", () => {
-          const state = usePlayerStore.getState();
-          if (state.isPlaying) {
-            state.togglePlay();
-          }
-        });
-      } catch (error) {
-        // Some actions may not be supported on all platforms
+        ms.setActionHandler(action, handler);
+      } catch (e) {
+        // Unsupported action on this browser/platform — ignore safely.
       }
     };
 
-    updateMediaSessionHandlers();
-
-    // Cleanup handlers on unmount
-    return () => {
-      if ("mediaSession" in navigator) {
-        const actions = [
-          "play",
-          "pause",
-          "previoustrack",
-          "nexttrack",
-          "seekto",
-          "seekbackward",
-          "seekforward",
-          "skipad",
-          "stop",
-        ] as const;
-        
-        for (const action of actions) {
-          try {
-            navigator.mediaSession.setActionHandler(action, null);
-          } catch (e) {
-            // Handler may not be supported
-          }
-        }
+    safeSet("play", () => {
+      const state = usePlayerStore.getState();
+      if (!state.isPlaying) {
+        state.setPlaying(true);
+        triggerPlay();
+        ms.playbackState = "playing";
       }
-    };
-  }, []);
+    });
 
-  // Keep lock-screen metadata and playback state in sync with the UI.
-  useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
+    safeSet("pause", () => {
+      const state = usePlayerStore.getState();
+      disarmCrossfade();
+      stopCrossfadeOverlap();
+      triggerPause();
+      if (state.isPlaying) {
+        state.setPlaying(false);
+      }
+      ms.playbackState = "paused";
+    });
+
+    safeSet("previoustrack", () => {
+      const state = usePlayerStore.getState();
+      if (state.currentTime > 5) {
+        state.playerRef?.seekTo(0);
+        state.setCurrentTime(0);
+      } else {
+        state.prev();
+      }
+    });
+
+    safeSet("nexttrack", () => {
+      usePlayerStore.getState().next();
+    });
+
+    safeSet("seekto", (details) => {
+      if (details.seekTime !== undefined) {
+        const state = usePlayerStore.getState();
+        state.playerRef?.seekTo(details.seekTime);
+        state.setCurrentTime(details.seekTime);
+      }
+    });
+
+    safeSet("seekbackward", (details) => {
+      const offset = details.seekOffset || 10;
+      const state = usePlayerStore.getState();
+      const targetTime = Math.max(0, state.currentTime - offset);
+      state.playerRef?.seekTo(targetTime);
+      state.setCurrentTime(targetTime);
+    });
+
+    safeSet("seekforward", (details) => {
+      const offset = details.seekOffset || 10;
+      const state = usePlayerStore.getState();
+      const targetTime = Math.min(state.duration || targetTimeFallback(state.currentTime + offset), state.currentTime + offset);
+      state.playerRef?.seekTo(targetTime);
+      state.setCurrentTime(targetTime);
+    });
+
+    safeSet("stop", () => {
+      disarmCrossfade();
+      stopCrossfadeOverlap();
+      triggerPause();
+      usePlayerStore.getState().setPlaying(false);
+      ms.playbackState = "paused";
+    });
+
+    function targetTimeFallback(v: number) {
+      return v;
+    }
 
     if (currentSong) {
       let secureArtwork = currentSong.thumbnail;
@@ -1745,22 +1805,26 @@ export default function AudioEngine() {
         secureArtwork = secureArtwork.replace("http://", "https://");
       }
 
-      navigator.mediaSession.metadata = new MediaMetadata({
+      const artwork = secureArtwork
+        ? [
+            { src: secureArtwork, sizes: "96x96", type: "image/jpeg" },
+            { src: secureArtwork, sizes: "256x256", type: "image/jpeg" },
+            { src: secureArtwork, sizes: "512x512", type: "image/jpeg" },
+          ]
+        : [];
+
+      ms.metadata = new MediaMetadata({
         title: currentSong.title,
         artist: currentSong.artist,
         album: currentSong.metadata?.album || "Strumm",
-        artwork: [
-          { src: secureArtwork || "", sizes: "96x96", type: "image/jpeg" },
-          { src: secureArtwork || "", sizes: "256x256", type: "image/jpeg" },
-          { src: secureArtwork || "", sizes: "512x512", type: "image/jpeg" },
-        ],
+        artwork,
       });
     } else {
-      navigator.mediaSession.metadata = null;
+      ms.metadata = null;
     }
 
-    navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
-  }, [currentSong, isPlaying]);
+    ms.playbackState = isPlaying ? "playing" : "paused";
+  }, [currentSong?.videoId, currentSong?.title, currentSong?.artist, isPlaying]);
 
   // Embedded YouTube players can auto-pause when the tab is hidden. Since that
   // pause isn't user intent (we ignore it in onStateChange), resume the player
@@ -1933,6 +1997,8 @@ export default function AudioEngine() {
   // "next song is audible" during background crossfades.
   useEffect(() => {
     if (audioQuality === "data-saver") return; // respect data-saver: no pre-buffer
+    if (!isPlaying) return;
+    if (usePlayerStore.getState().repeatMode === "one") return;
     // On the commit that advances the queue, the staged element holds the
     // stream about to be PROMOTED by the surface effect (which runs AFTER this
     // effect). Don't retarget it away from the current song, or the swap would
@@ -1963,6 +2029,7 @@ export default function AudioEngine() {
     currentIndex,
     currentSong?.videoId,
     queue,
+    isPlaying,
     audioQuality,
     predictedNextVideoId,
     stagePreloadUrl,
@@ -2031,6 +2098,8 @@ export default function AudioEngine() {
       const state = usePlayerStore.getState();
       const audio = htmlAudioRef.current;
       const song = state.currentSong;
+      const backgroundEnter = backgroundEnterRef.current;
+      backgroundEnterRef.current = null;
 
       // Foreground host-audio mode: keep the direct stream as the active surface
       // when the page comes back — do NOT hand audio back to the iframe.
@@ -2041,17 +2110,6 @@ export default function AudioEngine() {
         currentBackgroundVideoIdRef.current === song.videoId
       ) {
         // ONLY resume if the player is actually supposed to be playing.
-        //
-        // This call used to be unconditional, which made "pause while the tab is
-        // in the background" impossible to keep: the user hit pause on the
-        // lock screen, the store went to paused, the element stopped — and then
-        // they came back to the tab and this branch started the music again. The
-        // UI said paused while sound came out, because playback state is only
-        // believable if returning to the tab never second-guesses it.
-        //
-        // Anything below this point (the catch-up advance, the iframe hand-back)
-        // is already gated on isPlaying; this early return used to slip past
-        // every one of those gates.
         if (state.isPlaying) {
           try {
             audio.play().catch(() => {});
@@ -2060,13 +2118,9 @@ export default function AudioEngine() {
         return;
       }
 
-      // Catch-up: if the track should have finished while the page was hidden
-      // (timers throttled, <audio> suspended), advance the queue now instead of
-      // resuming a finished track in the iframe. Uses wall-clock elapsed time
-      // against the position snapshot taken in enterBackground().
-      const backgroundEnter = backgroundEnterRef.current;
-      backgroundEnterRef.current = null;
-      if (backgroundEnter && song) {
+      // Catch-up: only when actively playing (never tear down or advance a
+      // paused track when returning to the tab).
+      if (state.isPlaying && backgroundEnter && song) {
         // If the song already advanced while hidden (via watchdog or audio ended),
         // the queue is on a new track — don't double-advance.
         if (song.videoId === backgroundEnter.videoId) {
@@ -2454,7 +2508,7 @@ try {
         ) {
           navigator.mediaSession.setPositionState({
             duration: state.duration,
-            position: state.currentTime,
+            position: Math.min(Math.max(0, state.currentTime), state.duration),
             playbackRate: 1.0,
           });
         }
@@ -3017,7 +3071,7 @@ try {
           setPlaybackRate: (rate: number) => {
             if (htmlAudioRef.current) htmlAudioRef.current.playbackRate = rate;
           },
-        });
+        }, { preserveVolume: true });
       };
 
       void loadPodcastAudio();
@@ -3401,15 +3455,29 @@ try {
       prevIsPlayingRef.current = isPlaying;
 
       // A crossfade overlap just promoted the new song onto the audible host
-      // element at full volume — the normal mute-and-fade-in below would dip
-      // the boundary back into silence. Consume the gate and leave it alone.
+      // element — the normal mute-and-fade-in below would dip the boundary
+      // back into silence. Consume both gates and leave it alone.
       if (skipTrackChangeVolumeResetRef.current) {
         skipTrackChangeVolumeResetRef.current = false;
+        crossfadeTrackChangeRef.current = false;
         return;
       }
       // No live overlap (or it was torn down) — clear any lingering overlap
       // bookkeeping so a stale stream can't be promoted into a later song.
       stopCrossfadeOverlap();
+
+      // If this track change was a manual skip (not driven by a crossfade
+      // advance), clear any stale crossfade latches left over from the outgoing
+      // track so the new song gets a clean 800ms fade-in instead of carrying
+      // over a fade-out or 5s crossfade ramp.
+      const isCrossfadeTransition = crossfadeTrackChangeRef.current;
+      crossfadeTrackChangeRef.current = false;
+      if (!isCrossfadeTransition) {
+        bgCrossfadeRef.current = false;
+        hasTriggeredCrossfadeRef.current = false;
+        crossfadePendingFadeInRef.current = false;
+        crossfadeFadeInStartedAtRef.current = null;
+      }
 
       // Mark the swap in progress so transient player events (PAUSED/ENDED)
       // fired while the new video loads don't get misread as user intent.
@@ -3482,6 +3550,12 @@ try {
       // the same reason it wins everywhere else.
       applyCrossfadeVolume(1);
     }
+    // Also update an active overlap staging element immediately so muting or
+    // lowering the slider affects BOTH tracks right away without waiting for
+    // the next timeupdate tick.
+    if (overlapVideoIdRef.current && preloadAudioRef.current) {
+      stepOverlapRamp(preloadAudioRef.current);
+    }
   }, [volume, podcastMode, currentSong?.metadata?.videoAvailable]);
 
   useEffect(() => {
@@ -3541,7 +3615,7 @@ try {
                 setPlaybackQuality: (quality: string) => {
                   if (typeof ytPlayer.setPlaybackQuality === "function") ytPlayer.setPlaybackQuality(quality);
                 },
-              });
+              }, { preserveVolume: true });
               if (typeof ytPlayer.setPlaybackQuality === "function") {
                 const qualityMap = {
                   "data-saver": "small",
@@ -3550,7 +3624,17 @@ try {
                 } as const;
                 ytPlayer.setPlaybackQuality(qualityMap[audioQuality]);
               }
-              ytPlayer.setVolume(Math.round(usePlayerStore.getState().volume * 100));
+              // Respect an armed crossfade fade-in even on initial iframe ready
+              // (e.g. host-audio song crossfading into the first iframe track).
+              const readyRatio = crossfadeVolumeRatio({
+                fadeInPending: crossfadePendingFadeInRef.current,
+                fadeInTime: 0,
+                fadingOut: bgCrossfadeRef.current,
+                fadeOutTime: 0,
+                duration: 0,
+                desired: 1,
+              });
+              ytPlayer.setVolume(Math.round(readyRatio * usePlayerStore.getState().volume * 100));
               if (currentSong?.videoId) {
                 const targetStart = usePlayerStore.getState().currentTime || 0;
                 // The player that just became ready may not hold this song (a
@@ -3616,9 +3700,11 @@ try {
               if (crossfadePendingFadeInRef.current || crossfadeAdvancedRef.current) {
                 // Re-arm even if the heartbeat unstuck the pending fade during
                 // a slow load — the freshly started stream must ramp, not burst.
+                // Use applyCrossfadeVolume(1) so a mid-fade buffer blip does
+                // not drop volume all the way back to zero.
                 crossfadePendingFadeInRef.current = true;
                 crossfadeFadeInStartedAtRef.current = Date.now();
-                setPlayerVolume(0);
+                applyCrossfadeVolume(1);
               }
               // The new song has taken over — the crossfade guard for the
               // *previous* track is no longer needed. If we kept it, the leaked
@@ -3626,6 +3712,7 @@ try {
               // causing auto-advance to pause instead of continuing.
               crossfadeAdvancedRef.current = false;
               hasTriggeredCrossfadeRef.current = false;
+              bgCrossfadeRef.current = false;
               transitioningRef.current = false;
               // Clear the end-of-track latch set by a background mechanism
               // (watchdog, near-end timeupdate, leaveBackground catch-up) for the
@@ -3644,13 +3731,18 @@ try {
               // to the next track — otherwise the new song would stick paused
               // right after auto-advance.
               if (transitioningRef.current) return;
-              // Ignore pauses the browser triggers when the tab is hidden (the
-              // embedded player is backgrounded). Treating it as user intent would
-              // flip the UI to "paused" for no reason; the visibilitychange
-              // handler resumes playback when the user returns.
-              if (document.hidden) return;
+              // On mobile browsers the iframe may auto-pause when hidden. On
+              // desktop browsers a pause while hidden means OS/MPRIS/headset pause.
+              const isMobileUa =
+                typeof navigator !== "undefined" &&
+                /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+              if (document.hidden && isMobileUa && navigator.mediaSession?.playbackState !== "paused") {
+                return;
+              }
               setPlaying(false);
               stopProgressTimer();
+              disarmCrossfade();
+              stopCrossfadeOverlap();
             } else if (state === 0) {
               stopProgressTimer();
               // The current song is served by the host <audio> element (host-audio
@@ -3807,7 +3899,7 @@ onError: () => {
                 : 1.0;
               navigator.mediaSession.setPositionState({
                 duration: dur,
-                position: curr,
+                position: Math.min(Math.max(0, curr), dur),
                 playbackRate: playbackRate || 1.0
               });
             }
