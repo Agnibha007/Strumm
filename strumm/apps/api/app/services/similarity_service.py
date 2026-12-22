@@ -2,10 +2,11 @@
 Free music similarity, tagging, and anti-clone filtering service.
 
 Uses ONLY free public APIs (zero paid services):
-  1. Last.fm (optional — enabled automatically if LASTFM_API_KEY is set)
-  2. MusicBrainz (no key required — real artist genres/tags)
-  3. iTunes Search API (no key required — fast primaryGenreName + releaseYear)
-  4. ListenBrainz / YTMusic (called from the recommendation/radio modules)
+  1. ListenBrainz (no key required — similar tracks/artists via MBIDs)
+  2. Last.fm (optional — enabled if LASTFM_API_KEY set; better coverage)
+  3. MusicBrainz (no key required — real artist genres/tags, MBID lookups)
+  4. iTunes Search API (no key required — fast primaryGenreName + releaseYear)
+  5. YTMusic / Piped (called from recommendation/radio modules)
 
 Everything is bounded with short timeouts and cached in RAM so free rate
 limits are respected and repeat recommendations are fast.
@@ -246,6 +247,84 @@ def _lastfm_api_key() -> str:
     return (os.getenv("LASTFM_API_KEY") or "").strip()
 
 
+# ListenBrainz API (free, no key required)
+# Base: https://api.listenbrainz.org/1/
+# Rate limit: ~1 req/sec per IP (cached, so we respect it)
+LISTENBRAINZ_BASE = "https://api.listenbrainz.org/1"
+_LB_LOCK = asyncio.Lock()
+_LB_LAST_CALL = [0.0]
+
+
+async def _fetch_listenbrainz_json(endpoint: str, params: dict[str, str]) -> Optional[dict]:
+    """Fetch JSON from ListenBrainz with rate limiting."""
+    async with _LB_LOCK:
+        elapsed = time.monotonic() - _LB_LAST_CALL[0]
+        if elapsed < 1.1:
+            await asyncio.sleep(1.1 - elapsed)
+        _LB_LAST_CALL[0] = time.monotonic()
+
+    try:
+        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
+            resp = await client.get(f"{LISTENBRAINZ_BASE}{endpoint}", params=params)
+            if resp.status_code != 200:
+                return None
+            data = resp.json()
+            if isinstance(data, dict) and data.get("error"):
+                return None
+            return data
+    except Exception as exc:
+        logger.debug("ListenBrainz request failed (%s): %s", endpoint, exc)
+        return None
+
+
+async def _musicbrainz_search_recording_mbid(title: str, artist: str) -> Optional[str]:
+    """Search MusicBrainz for a recording MBID by title and artist."""
+    try:
+        async with _mb_lock:
+            elapsed = time.monotonic() - _mb_last_call[0]
+            if elapsed < 1.1:
+                await asyncio.sleep(1.1 - elapsed)
+            _mb_last_call[0] = time.monotonic()
+
+        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
+            resp = await client.get(
+                "https://musicbrainz.org/ws/2/recording",
+                params={"query": f'recording:"{title}" AND artist:"{artist}"', "fmt": "json", "limit": "1"},
+            )
+            if resp.status_code != 200:
+                return None
+            recordings = (resp.json() or {}).get("recordings") or []
+            if recordings and recordings[0].get("id"):
+                return recordings[0]["id"]
+    except Exception as exc:
+        logger.debug("MusicBrainz recording search failed for %s - %s: %s", title, artist, exc)
+    return None
+
+
+async def _musicbrainz_search_artist_mbid(artist: str) -> Optional[str]:
+    """Search MusicBrainz for an artist MBID by name."""
+    try:
+        async with _mb_lock:
+            elapsed = time.monotonic() - _mb_last_call[0]
+            if elapsed < 1.1:
+                await asyncio.sleep(1.1 - elapsed)
+            _mb_last_call[0] = time.monotonic()
+
+        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
+            resp = await client.get(
+                "https://musicbrainz.org/ws/2/artist/",
+                params={"query": f'artist:"{artist}"', "fmt": "json", "limit": "1"},
+            )
+            if resp.status_code != 200:
+                return None
+            artists = (resp.json() or {}).get("artists") or []
+            if artists and artists[0].get("id"):
+                return artists[0]["id"]
+    except Exception as exc:
+        logger.debug("MusicBrainz artist search failed for %s: %s", artist, exc)
+    return None
+
+
 async def _fetch_lastfm_json(params: dict[str, str]) -> Optional[dict]:
     key = _lastfm_api_key()
     if not key:
@@ -266,7 +345,12 @@ async def _fetch_lastfm_json(params: dict[str, str]) -> Optional[dict]:
 
 
 async def get_track_similar(title: str, artist: str, limit: int = 12) -> list[dict[str, str]]:
-    """Return similar {title, artist, reason} tracks from free sources (Last.fm when configured)."""
+    """Return similar {title, artist, reason} tracks from free sources.
+
+    Priority:
+      1. Last.fm (if LASTFM_API_KEY set — best coverage)
+      2. ListenBrainz (free, no key — uses recording MBID via MusicBrainz)
+    """
     bt = base_title_key(title)
     pa = primary_artist_key(artist)
     if not bt or not pa:
@@ -277,6 +361,8 @@ async def get_track_similar(title: str, artist: str, limit: int = 12) -> list[di
         return cached
 
     results: list[dict[str, str]] = []
+
+    # 1. Last.fm (if configured)
     if _lastfm_api_key():
         data = await _fetch_lastfm_json({
             "method": "track.getSimilar",
@@ -295,12 +381,34 @@ async def get_track_similar(title: str, artist: str, limit: int = 12) -> list[di
             if t and a:
                 results.append({"title": t, "artist": a, "source": "lastfm"})
 
+    # 2. ListenBrainz (free fallback — no key needed)
+    if not results:
+        recording_mbid = await _musicbrainz_search_recording_mbid(title, artist)
+        if recording_mbid:
+            data = await _fetch_listenbrainz_json("/recording/get-similar", {
+                "recording_mbid": recording_mbid,
+                "count": str(limit),
+            })
+            raw = (data or {}).get("similar_recordings") or []
+            for item in raw:
+                if not isinstance(item, dict):
+                    continue
+                t = str(item.get("recording_name") or "").strip()
+                a = str(item.get("artist_name") or "").strip()
+                if t and a:
+                    results.append({"title": t, "artist": a, "source": "listenbrainz"})
+
     _cache_set(ck, results)
     return results
 
 
 async def get_similar_artists(artist: str, limit: int = 8) -> list[str]:
-    """Return similar artist names (Last.fm when configured, else empty)."""
+    """Return similar artist names from free sources.
+
+    Priority:
+      1. Last.fm (if LASTFM_API_KEY set)
+      2. ListenBrainz (free, no key — uses artist MBID via MusicBrainz)
+    """
     pa = primary_artist_key(artist)
     if not pa:
         return []
@@ -310,6 +418,8 @@ async def get_similar_artists(artist: str, limit: int = 8) -> list[str]:
         return cached
 
     names: list[str] = []
+
+    # 1. Last.fm (if configured)
     if _lastfm_api_key():
         data = await _fetch_lastfm_json({
             "method": "artist.getSimilar",
@@ -321,6 +431,19 @@ async def get_similar_artists(artist: str, limit: int = 8) -> list[str]:
         for item in raw:
             if isinstance(item, dict) and item.get("name"):
                 names.append(str(item["name"]).strip())
+
+    # 2. ListenBrainz (free fallback)
+    if not names:
+        artist_mbid = await _musicbrainz_search_artist_mbid(artist)
+        if artist_mbid:
+            data = await _fetch_listenbrainz_json("/artist/get-similar", {
+                "artist_mbid": artist_mbid,
+                "count": str(limit),
+            })
+            raw = (data or {}).get("similar_artists") or []
+            for item in raw:
+                if isinstance(item, dict) and item.get("artist_name"):
+                    names.append(str(item["artist_name"]).strip())
 
     _cache_set(ck, names)
     return names

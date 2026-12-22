@@ -199,10 +199,11 @@ async def get_radio(
     """Generate a vibe-matched radio stream based on a seed song.
 
     Uses ONLY free sources:
-      1. YTMusic watch playlist (related tracks)
-      2. Last.fm ``track.getSimilar`` (auto-enabled when LASTFM_API_KEY is set)
-      3. DB tracks matching seed artist (multi-artist aware)
-      4. YTMusic search fallback by seed title + artist
+      1. YTMusic watch playlist / Piped related tracks (primary)
+      2. ListenBrainz ``recording.getSimilar`` (free, no key — via MusicBrainz MBID)
+      3. Last.fm ``track.getSimilar`` (optional — when LASTFM_API_KEY is set)
+      4. DB tracks matching seed artist (multi-artist aware)
+      5. YTMusic search fallback by seed title + artist
 
     Applies strict anti-clone filtering (no same-song reuploads, slowed/reverb,
     1-hour loops, karaoke, lyric videos, or duplicate base titles) and caps
