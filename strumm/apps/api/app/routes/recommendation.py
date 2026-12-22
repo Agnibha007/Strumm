@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query, Path
 from typing import Optional, List, Dict, Any
 from bson import ObjectId
 from app.database import mongodb as db
-from app.routes.dependencies import get_current_user
+from app.routes.dependencies import get_current_user, get_optional_user
 from app.services.security import escaped_regex, sanitize_text, parse_object_id
 from app.services.normalizer import normalize_song_display
 from app.services.ai.groq_provider import get_ai_provider
@@ -194,7 +194,7 @@ async def get_radio(
     title: str = Query("", description="Optional seed track title when not yet stored in DB"),
     artist: str = Query("", description="Optional seed track artist when not yet stored in DB"),
     duration: int = Query(0, ge=0, description="Optional seed track duration in seconds"),
-    current_user: Optional[dict] = Depends(get_current_user),
+    current_user: Optional[dict] = Depends(get_optional_user),
 ):
     """Generate a vibe-matched radio stream based on a seed song.
 

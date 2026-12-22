@@ -115,6 +115,13 @@ interface PlayerState {
   setPlayerLoading: (loading: boolean) => void;
   setPlayerError: (error: string | null) => void;
   
+  // Playback triggers (registered by AudioEngine) — single source of truth for
+  // play/pause so keyboard, media keys, and UI all go through the same path.
+  triggerPlay: (() => void) | null;
+  triggerPause: (() => void) | null;
+  setTriggerPlay: (fn: (() => void) | null) => void;
+  setTriggerPause: (fn: (() => void) | null) => void;
+  
   // YouTube API integration callbacks
   playerRef: {
     playVideo: () => void;
@@ -189,6 +196,8 @@ export const usePlayerStore = create<PlayerState>()(
       lastSeekTime: null,
       isPlayerLoading: false,
       playerError: null,
+      triggerPlay: null,
+      triggerPause: null,
       ...initialRadioState,
       ...initialSleepTimerState,
       
@@ -200,6 +209,9 @@ export const usePlayerStore = create<PlayerState>()(
 
       setPlayerLoading: (loading) => set({ isPlayerLoading: loading }),
       setPlayerError: (error) => set({ playerError: error }),
+
+      setTriggerPlay: (fn) => set({ triggerPlay: fn }),
+      setTriggerPause: (fn) => set({ triggerPause: fn }),
 
       setCurrentSong: (song) => {
         const cleaned = song ? cleanSong(song) : song;
@@ -297,14 +309,14 @@ export const usePlayerStore = create<PlayerState>()(
       },
 
       togglePlay: () => {
-        const { isPlaying, playerRef } = get();
+        const { isPlaying, triggerPlay, triggerPause } = get();
         if (isPlaying) {
-          playerRef?.pauseVideo();
-          set({ isPlaying: false });
+          triggerPause?.();
         } else {
-          playerRef?.playVideo();
-          set({ isPlaying: true });
+          triggerPlay?.();
         }
+        // Note: isPlaying is updated by the onPlay/onPause handlers in AudioEngine
+        // to stay in sync with the actual element state.
       },
 
       setPlaying: (playing) => {

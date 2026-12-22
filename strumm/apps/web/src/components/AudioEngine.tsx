@@ -1477,9 +1477,6 @@ export default function AudioEngine() {
       if (!audio) return;
       if (audio !== htmlAudioRef.current) return;
       if (audio.src && isSilentAudio(audio)) return;
-      // Ignore pause events fired while the engine is swapping tracks — the
-      // element for the old track is being torn down and the new one is loading.
-      if (transitioningRef.current) return;
       if (audio.ended) return;
       // On mobile browsers a hidden tab may auto-suspend the <audio> element
       // and fire a spurious pause event. On desktop browsers (Linux/macOS/Win),
@@ -1491,6 +1488,11 @@ export default function AudioEngine() {
       if (document.hidden && isMobileUa && navigator.mediaSession?.playbackState !== "paused") {
         return;
       }
+      // Ignore pause events fired while the engine is swapping tracks — the
+      // element for the old track is being torn down and the new one is loading.
+      // BUT: a real user pause (e.g. spacebar, media key) during a transition
+      // must still disarm crossfade flags so an unpause doesn't re-trigger fade-in.
+      const isUserPause = !transitioningRef.current;
       setPlaying(false);
       if ("mediaSession" in navigator) {
         navigator.mediaSession.playbackState = "paused";
@@ -1502,8 +1504,12 @@ export default function AudioEngine() {
       //      silence, and called next() — restarting playback;
       //   2. an in-flight OVERLAP kept the incoming track playing on the staging
       //      element, and promoting it force-set isPlaying = true.
-      disarmCrossfade();
-      stopCrossfadeOverlap();
+      // Always disarm on user pause; during transition, only disarm if it's a
+      // genuine user pause (not a transient track-swap pause).
+      if (isUserPause) {
+        disarmCrossfade();
+        stopCrossfadeOverlap();
+      }
     };
     const onTimeUpdate = (e: Event) => {
       const audio = e.currentTarget as HTMLAudioElement;
@@ -1709,6 +1715,26 @@ export default function AudioEngine() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  // Register playback triggers with the store so togglePlay, media keys, etc.
+  // all go through the same path (HTML audio element or iframe as appropriate).
+  // Use refs to avoid re-registering on every render (triggerPlay/triggerPause
+  // are new function references each render, which would cause an infinite loop
+  // if the effect depended on them).
+  const triggerPlayRef = useRef(triggerPlay);
+  const triggerPauseRef = useRef(triggerPause);
+  triggerPlayRef.current = triggerPlay;
+  triggerPauseRef.current = triggerPause;
+
+  useEffect(() => {
+    const { setTriggerPlay, setTriggerPause } = usePlayerStore.getState();
+    setTriggerPlay(() => triggerPlayRef.current);
+    setTriggerPause(() => triggerPauseRef.current);
+    return () => {
+      setTriggerPlay(null);
+      setTriggerPause(null);
+    };
+  }, []);
+
   // Media Session API for Lock-Screen Controls and Media Keys.
   // Registered per action so one unsupported action (e.g. "skipad") can never
   // abort registration of the rest, and re-asserted when currentSong changes
@@ -1733,7 +1759,7 @@ export default function AudioEngine() {
       const state = usePlayerStore.getState();
       if (!state.isPlaying) {
         state.setPlaying(true);
-        triggerPlay();
+        triggerPlayRef.current();
         ms.playbackState = "playing";
       }
     });
@@ -1742,7 +1768,7 @@ export default function AudioEngine() {
       const state = usePlayerStore.getState();
       disarmCrossfade();
       stopCrossfadeOverlap();
-      triggerPause();
+      triggerPauseRef.current();
       if (state.isPlaying) {
         state.setPlaying(false);
       }
