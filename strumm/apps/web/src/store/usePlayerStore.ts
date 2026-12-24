@@ -311,12 +311,12 @@ export const usePlayerStore = create<PlayerState>()(
       togglePlay: () => {
         const { isPlaying, triggerPlay, triggerPause } = get();
         if (isPlaying) {
+          set({ isPlaying: false });
           triggerPause?.();
         } else {
+          set({ isPlaying: true });
           triggerPlay?.();
         }
-        // Note: isPlaying is updated by the onPlay/onPause handlers in AudioEngine
-        // to stay in sync with the actual element state.
       },
 
       setPlaying: (playing) => {
