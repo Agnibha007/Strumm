@@ -11,6 +11,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@sentry/nextjs": "^10.63.0",
     "@strumm/types": "workspace:*",
     "@strumm/ui": "workspace:*",
