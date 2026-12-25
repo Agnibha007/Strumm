@@ -22,6 +22,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Handle OAuth and deep link callbacks -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.strumm.me" />
+                <data android:scheme="https" android:host="strumm.me" />
+                <data android:scheme="me.strumm.app" />
+            </intent-filter>
+
         </activity>
 
         <!-- Keeps audio playback alive when the WebView is paused or the
