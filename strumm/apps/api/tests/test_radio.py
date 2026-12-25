@@ -60,9 +60,9 @@ def client(mock_db):
     mongodb.get_db = MagicMock(return_value=mock_db)
 
     from app.main import app as _app
-    from app.routes.dependencies import get_current_user
+    from app.routes.dependencies import get_current_user, get_optional_user
 
-    # Override auth dependency to return a test user
+    # Override auth dependency to return a test user for both regular and optional auth
     async def mock_get_current_user():
         return {
             "id": "test_user_123",
@@ -71,7 +71,16 @@ def client(mock_db):
             "createdAt": "2025-01-01T00:00:00",
         }
 
+    async def mock_get_optional_user():
+        return {
+            "id": "test_user_123",
+            "username": "testuser",
+            "email": "test@example.com",
+            "createdAt": "2025-01-01T00:00:00",
+        }
+
     _app.dependency_overrides[get_current_user] = mock_get_current_user
+    _app.dependency_overrides[get_optional_user] = mock_get_optional_user
 
     from httpx import ASGITransport, AsyncClient
     transport = ASGITransport(app=_app)
@@ -387,16 +396,37 @@ class TestRadioLogsPersistence:
         """Recommended track videoIds are saved to radio_logs."""
         mock_ytmusic.return_value = {"tracks": SAMPLE_TRACKS}
 
+        # Create a shared mock collection for radio_logs to track calls across multiple accesses
+        # (The endpoint calls find_one, update_one, delete_many on database["radio_logs"])
+        radio_logs_mock = MagicMock()
+        radio_logs_mock.find_one = AsyncMock(return_value=None)
+        radio_logs_mock.update_one = AsyncMock()
+        radio_logs_mock.delete_many = AsyncMock()
+
+        def getitem_side_effect(collection_name):
+            if collection_name == "radio_logs":
+                return radio_logs_mock
+            else:
+                mock_collection = MagicMock()
+                mock_collection.find_one = AsyncMock(return_value=None)
+                mock_collection.update_one = AsyncMock()
+                mock_collection.delete_many = AsyncMock()
+                return mock_collection
+
+        mock_db.__getitem__ = MagicMock(side_effect=getitem_side_effect)
+
         async with client:
             resp = await client.get("/radio/testSeed?limit=10")
             assert resp.status_code == 200
+            data = resp.json()
+
+        assert data["success"] is True
 
         # Verify update_one was called on radio_logs
-        radio_logs = mock_db["radio_logs"]
-        assert radio_logs.update_one.called
+        assert radio_logs_mock.update_one.called
 
         # update_one is called with positional args: (filter, update, upsert=True)
-        call_args, call_kwargs = radio_logs.update_one.call_args
+        call_args, call_kwargs = radio_logs_mock.update_one.call_args
         # The second positional arg is the update document
         update = call_args[1] if len(call_args) > 1 else call_kwargs.get("update", {})
 
@@ -411,19 +441,29 @@ class TestRadioLogsPersistence:
         """Previously recommended tracks from radio_logs are excluded."""
         mock_ytmusic.return_value = {"tracks": SAMPLE_TRACKS}
 
-        # Simulate radio_logs existing with a previously recommended track
-        async def find_one_side_effect(filter_dict, projection=None):
-            if "radio_logs" in str(filter_dict) or filter.get("userId"):
+        # Create a shared mock collection for radio_logs
+        radio_logs_mock = MagicMock()
+
+        async def mock_find_one_radio_logs(filter_doc, projection=None):
+            if filter_doc and "userId" in filter_doc:
                 return {"videoIds": ["related1"]}
             return None
 
-        mock_db.__getitem__.return_value.find_one = AsyncMock(
-            side_effect=lambda filter_dict, projection=None: (
-                {"videoIds": ["related1"]}
-                if "radio_logs" in str(filter_dict) or (isinstance(filter_dict, dict) and "userId" in filter_dict)
-                else None
-            )
-        )
+        radio_logs_mock.find_one = mock_find_one_radio_logs
+        radio_logs_mock.update_one = AsyncMock()
+        radio_logs_mock.delete_many = AsyncMock()
+
+        def getitem_side_effect(collection_name):
+            if collection_name == "radio_logs":
+                return radio_logs_mock
+            else:
+                mock_collection = MagicMock()
+                mock_collection.find_one = AsyncMock(return_value=None)
+                mock_collection.update_one = AsyncMock()
+                mock_collection.delete_many = AsyncMock()
+                return mock_collection
+
+        mock_db.__getitem__ = MagicMock(side_effect=getitem_side_effect)
 
         async with client:
             resp = await client.get("/radio/testSeed?limit=10")
@@ -438,6 +478,24 @@ class TestRadioLogsPersistence:
     async def test_handles_missing_radio_logs(self, client, mock_ytmusic, mock_db):
         """When radio_logs don't exist, all tracks are returned normally."""
         mock_ytmusic.return_value = {"tracks": SAMPLE_TRACKS}
+
+        # Create a shared mock collection for radio_logs
+        radio_logs_mock = MagicMock()
+        radio_logs_mock.find_one = AsyncMock(return_value=None)
+        radio_logs_mock.update_one = AsyncMock()
+        radio_logs_mock.delete_many = AsyncMock()
+
+        def getitem_side_effect(collection_name):
+            if collection_name == "radio_logs":
+                return radio_logs_mock
+            else:
+                mock_collection = MagicMock()
+                mock_collection.find_one = AsyncMock(return_value=None)
+                mock_collection.update_one = AsyncMock()
+                mock_collection.delete_many = AsyncMock()
+                return mock_collection
+
+        mock_db.__getitem__ = MagicMock(side_effect=getitem_side_effect)
 
         async with client:
             resp = await client.get("/radio/testSeed?limit=10")
