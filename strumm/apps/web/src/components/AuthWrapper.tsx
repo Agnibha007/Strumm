@@ -8,7 +8,7 @@ import { useThemeStore } from "web/store/useThemeStore";
 import { usePathname, useRouter } from "next/navigation";
 import BrandLogo from "web/components/BrandLogo";
 import dynamic from "next/dynamic";
-import { ChevronLeft, ChevronRight, Search, ChevronDown, Loader2, Play, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, ChevronDown, Loader2, Play, Plus, X, LogOut } from "lucide-react";
 import { isPublicRoute, loginUrlFor, safeRedirectPath } from "web/lib/routes";
 import { Song, ThemeType } from "@strumm/types";
 import { useUserAvatar } from "web/lib/useUserAvatar";
@@ -498,32 +498,8 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
             {userMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-px w-44 bg-background border border-border-strong z-50"
+                className="absolute right-0 top-full mt-1 w-44 bg-background border border-border-strong rounded-md shadow-lg z-50"
               >
-                <Link
-                  role="menuitem"
-                  href="/profile"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="block px-4 py-2.5 text-xs font-medium text-text hover:bg-text hover:text-background transition"
-                >
-                  Profile
-                </Link>
-                <Link
-                  role="menuitem"
-                  href="/settings"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="block px-4 py-2.5 text-xs font-medium text-text hover:bg-text hover:text-background transition"
-                >
-                  Settings
-                </Link>
-                <Link
-                  role="menuitem"
-                  href="/feedback"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="block px-4 py-2.5 text-xs font-medium text-text hover:bg-text hover:text-background transition"
-                >
-                  Feedback
-                </Link>
                 <div className="border-t border-border" />
                 <button
                   role="menuitem"
@@ -533,8 +509,9 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
                     logout();
                     void signOut();
                   }}
-                  className="w-full text-left px-4 py-2.5 text-xs font-medium text-primary hover:bg-primary hover:text-[var(--text-on-primary)] cursor-pointer transition"
+                  className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-xs font-medium text-primary hover:bg-primary hover:text-[var(--text-on-primary)] cursor-pointer transition"
                 >
+                  <LogOut className="w-4 h-4" strokeWidth={1.6} />
                   Sign out
                 </button>
               </div>
@@ -673,32 +650,8 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
             {userMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-px w-44 bg-background border border-border-strong z-50"
+                className="absolute right-0 top-full mt-px w-44 bg-background border border-border-strong rounded-md shadow-lg z-50"
               >
-                <Link
-                  role="menuitem"
-                  href="/profile"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="block px-4 py-2.5 text-xs font-medium text-text hover:bg-text hover:text-background transition"
-                >
-                  Profile
-                </Link>
-                <Link
-                  role="menuitem"
-                  href="/settings"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="block px-4 py-2.5 text-xs font-medium text-text hover:bg-text hover:text-background transition"
-                >
-                  Settings
-                </Link>
-                <Link
-                  role="menuitem"
-                  href="/feedback"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="block px-4 py-2.5 text-xs font-medium text-text hover:bg-text hover:text-background transition"
-                >
-                  Feedback
-                </Link>
                 <div className="border-t border-border" />
                 <button
                   role="menuitem"
@@ -708,8 +661,9 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
                     logout();
                     void signOut();
                   }}
-                  className="w-full text-left px-4 py-2.5 text-xs font-medium text-primary hover:bg-primary hover:text-[var(--text-on-primary)] cursor-pointer transition"
+                  className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-xs font-medium text-primary hover:bg-primary hover:text-[var(--text-on-primary)] cursor-pointer transition"
                 >
+                  <LogOut className="w-4 h-4" strokeWidth={1.6} />
                   Sign out
                 </button>
               </div>
