@@ -21,6 +21,15 @@ All notable changes to Strumm will be documented in this file.
 ### Changed
 - Strumm Rooms access control: invited Circle friends can now enter a circle-only room via the room's persistent `invited` grant, even if they are not yet room members.
 
+## [1.0.2] — 2026-12-25
+
+### Fixed
+- **Android APK: Screen-off playback now works correctly** via foreground MediaPlaybackService started in onPause()
+- **Mobile navigation buttons**: Profile, Settings, and Feedback now only accessible via bottom navigation "More" button dropdown (removed from top avatar dropdown)
+- **Mobile dropdown styling**: Added rounded-md, shadow-lg, and z-50 for proper z-index visibility in Capacitor WebView
+- **Added icons**: User, Settings, MessageSquareText icons to mobile secondary nav items
+- **CI workflow fix**: Removed master branch trigger from android-release.yml to prevent signing failures (secrets only available on tag releases)
+
 ## [2.3.0] — 2026-08-15
 
 ### Added
