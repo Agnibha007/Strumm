@@ -29,7 +29,7 @@ export default function AddToHomePrompt() {
 
   const downloadApk = () => {
     // Open GitHub releases page in a new tab
-    window.open("https://github.com/strumm/strumm/releases/latest", "_blank");
+    window.open("https://github.com/strumm/strumm/releases/tag/v1.0.2", "_blank");
     dismiss();
   };
 
