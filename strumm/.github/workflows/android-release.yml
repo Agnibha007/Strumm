@@ -4,12 +4,6 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag to build (e.g., v1.0.3)"
-        required: true
-        type: string
 
 jobs:
   build-apk:
@@ -38,7 +32,7 @@ jobs:
           force-true-type: true
 
       - name: Accept SDK licenses
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+        run: echo yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
 
       # --- Cache Gradle wrappers and dependencies ---
       - name: Cache Gradle
@@ -53,17 +47,15 @@ jobs:
 
       # --- Grant execute permission for gradlew ---
       - name: Grant execute permission for gradlew
-        run: chmod +x android/gradlew
+        run: chmod +x apps/web/android/gradlew
 
       # --- Build Release APK ---
       - name: Build Release APK
-        working-directory: ./apps/web/android
-        run: |
-          ./gradlew assembleRelease --no-daemon
+        run: cd apps/web/android && ./gradlew assembleRelease --no-daemon
 
       # --- Sign the APK with GitHub Secrets ---
       - name: Sign Release APK
-        working-directory: ./apps/web/android
+        working-directory: apps/web/android
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -73,31 +65,42 @@ jobs:
           # Decode the base64-encoded keystore to a temp file
           echo "$KEYSTORE_BASE64" | base64 -d > strumm-release.jks
 
+          # Find build tools
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/*/ | head -1)
+          
           # Sign with apksigner (v2 + v3 signing)
-          /home/runner/Android/Sdk/build-tools/35.0.0/apksigner sign \
+          $BUILD_TOOLS/apksigner sign \
             --ks strumm-release.jks \
             --ks-key-alias "$KEY_ALIAS" \
             --ks-pass pass:"$KEY_STORE_PASSWORD" \
             --key-pass pass:"$KEY_PASSWORD" \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out strumm-release-final.apk \
+            --out app-release-signed.apk \
             app/build/outputs/apk/release/app-release-unsigned.apk
 
           # Zip-align the signed APK
-          /home/runner/Android/Sdk/build-tools/35.0.0/zipalign -v -p 4 \
-            strumm-release-final.apk \
-            strumm-release-final-aligned.apk
+          $BUILD_TOOLS/zipalign -v -p 4 \
+            app-release-signed.apk \
+            app-release-aligned.apk
 
           # Verify the final APK
-          /home/runner/Android/Sdk/build-tools/35.0.0/apksigner verify strumm-release-final-aligned.apk
+          $BUILD_TOOLS/apksigner verify app-release-aligned.apk
 
       # --- Upload Release APK as artifact ---
       - name: Upload Release APK
+        working-directory: apps/web/android
         uses: actions/upload-artifact@v4
         with:
-          name: strumm-release-final-aligned
+          name: strumm-release
           path: |
-            apps/web/android/app/build/outputs/apk/release/app-release-unsigned.apk
-            apps/web/android/app/build/outputs/apk/release/strumm-release-final-aligned.apk
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app-release-aligned.apk
           retention-days: 30
+
+      # --- Upload to GitHub Release ---
+      - name: Publish Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: app-release-aligned.apk
