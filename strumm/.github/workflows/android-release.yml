@@ -4,15 +4,9 @@ on:
   push:
     tags:
       - "v*"
-    branches:
-      - "master"
   workflow_dispatch:
     tags:
       - "v*"
-
-permissions:
-  contents: read
-  packages: write
 
 jobs:
   build-apk:
