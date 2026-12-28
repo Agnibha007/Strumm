@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePlayerStore } from "web/store/usePlayerStore";
-import { useThemeStore } from "web/store/useThemeStore";
 import { useAuthStore } from "web/store/useAuthStore";
 import {
   Play,
@@ -75,7 +74,6 @@ export default function EditorialPlayer() {
   const setPlaybackRate = usePlayerStore((s) => s.setPlaybackRate);
 
   const { token } = useAuthStore();
-  const { isAnimated } = useThemeStore();
 
   const [showQueue, setShowQueue] = useState(false);
   const [, setIsFullscreen] = useState(false);
@@ -363,75 +361,9 @@ export default function EditorialPlayer() {
             }}
           >
             <div className="w-16 h-16 md:w-[76px] md:h-[76px] border-r border-border flex-shrink-0 bg-surface flex items-center justify-center p-2 relative overflow-hidden">
-              <div
-                className={`w-12 h-12 md:w-14 md:h-14 rounded-full overflow-hidden border border-border-strong relative bg-surface-elevated ${
-                  isAnimated ? "animate-[spin_12s_linear_infinite]" : ""
-                }`}
-                style={{ animationPlayState: isAnimated && isPlaying ? "running" : "paused" }}
-              >
+              <div className="w-12 h-12 md:w-14 md:h-14 overflow-hidden border border-border bg-surface-elevated">
                 <SongArtwork song={currentSong} className="w-full h-full object-cover" quality={ARTWORK_QUALITY_LOW} />
-                <div
-                  className="absolute inset-0 m-auto w-3.5 h-3.5 rounded-full bg-background border border-border-strong"
-                  aria-hidden="true"
-                />
               </div>
-
-              {/* Retro turntable tonearm — swings onto the disc when playing */}
-              <svg
-                viewBox="0 0 76 76"
-                aria-hidden="true"
-                className="absolute inset-0 w-full h-full pointer-events-none"
-              >
-                <g
-                  style={{
-                    transformOrigin: "64px 12px",
-                    transform: isPlaying ? "rotate(10deg)" : "rotate(-12deg)",
-                    transition: isAnimated ? "transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)" : "none",
-                  }}
-                >
-                  {/* Tonearm shaft */}
-                  <line
-                    x1="64"
-                    y1="12"
-                    x2="58"
-                    y2="46"
-                    stroke="var(--text)"
-                    strokeWidth="2.2"
-                    strokeLinecap="square"
-                  />
-                  {/* Angled headshell & stylus cartridge */}
-                  <line
-                    x1="58"
-                    y1="46"
-                    x2="52"
-                    y2="52"
-                    stroke="var(--primary)"
-                    strokeWidth="3.2"
-                    strokeLinecap="square"
-                  />
-                  {/* Counterweight tail */}
-                  <line
-                    x1="64"
-                    y1="12"
-                    x2="66"
-                    y2="5"
-                    stroke="var(--muted)"
-                    strokeWidth="3"
-                    strokeLinecap="square"
-                  />
-                </g>
-                {/* Pivot mount (stationary) */}
-                <rect
-                  x="59"
-                  y="7"
-                  width="10"
-                  height="10"
-                  fill="var(--background)"
-                  stroke="var(--text)"
-                  strokeWidth="1.5"
-                />
-                <rect x="62.5" y="10.5" width="3" height="3" fill="var(--primary)" />
-              </svg>
             </div>
 
             <div className="min-w-0 flex-1 px-3 md:px-4">

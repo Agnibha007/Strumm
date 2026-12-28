@@ -369,7 +369,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
           {isPodcast && currentSong?.metadata?.videoAvailable && (
             <button
               onClick={() => setPodcastMode(podcastMode === "video" ? "audio" : "video")}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-primary text-primary hover:bg-primary/10 text-xs font-bold cursor-pointer transition-all shadow-md box-glow"
+              className="flex items-center gap-2 px-3.5 py-1.5 border border-primary text-primary hover:bg-primary/10 text-xs font-bold cursor-pointer transition-all"
               title={podcastMode === "video" ? "Switch to Audio Mode" : "Switch to Video Mode"}
             >
               <Video className="w-3.5 h-3.5 fill-current" />
@@ -415,10 +415,10 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
           {!isPodcast && (
             <button
               onClick={() => setShowMemoryModal(true)}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border/30 bg-surface-elevated/40 text-muted hover:text-accent hover:border-accent/50 text-xs font-bold cursor-pointer transition-all"
+              className="flex items-center gap-2 px-3.5 py-1.5 border border-border/30 bg-surface-elevated/40 text-muted hover:text-accent hover:border-accent/50 text-xs font-bold cursor-pointer transition-all"
               title="Attach Memory"
             >
-              <Sparkles className="w-3.5 h-3.5 text-accent animate-pulse" />
+              <Sparkles className="w-3.5 h-3.5 text-accent" />
               <span className="hidden sm:inline">Memory</span>
             </button>
           )}
@@ -426,9 +426,9 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
           {/* Sleep Timer Button */}
           <button
             onClick={() => setShowSleepTimer(!showSleepTimer)}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-bold cursor-pointer transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 border text-xs font-bold cursor-pointer transition-all ${
               sleepTimerDuration
-                ? "bg-amber-500/20 border-amber-500 text-amber-400 shadow-md box-glow"
+                ? "border-primary text-primary"
                 : "border-border/30 bg-surface-elevated/40 text-muted hover:text-text hover:border-primary/50"
             }`}
             title={sleepTimerDuration ? "Sleep Timer Active" : "Set Sleep Timer"}
@@ -472,7 +472,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                 {currentSong.title}
               </h2>
               {playerError ? (
-                <p className={`text-red-500 font-semibold animate-pulse w-full whitespace-normal transition-all ${effectiveShowLyrics ? "text-xs md:text-sm lg:text-base" : "text-sm md:text-base"}`}>
+                <p className={`text-red-500 font-semibold w-full whitespace-normal transition-all ${effectiveShowLyrics ? "text-xs md:text-sm lg:text-base" : "text-sm md:text-base"}`}>
                   {playerError}
                 </p>
               ) : isPlayerLoading ? (
@@ -530,7 +530,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                     playerRef?.seekTo(newTime);
                     setCurrentTime(newTime);
                   }}
-                  className="w-full h-1 bg-border/40 group-hover:h-1.5 rounded-full appearance-none cursor-pointer accent-primary focus:outline-none transition-all"
+                  className="w-full h-1 bg-border/40 group-hover:h-1.5 appearance-none cursor-pointer accent-primary focus:outline-none transition-all"
                   style={{
                     background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${progressPercent}%, var(--border) ${progressPercent}%, var(--border) 100%)`
                   }}
@@ -543,11 +543,10 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               effectiveShowLyrics ? "lg:justify-center" : "justify-center"
             }`}>
               <motion.button
-                whileHover={repeatMode === "one" ? undefined : { scale: 1.1 }}
                 whileTap={{ scale: 0.85 }}
                 onClick={() => setShuffle(!isShuffle)}
                 disabled={repeatMode === "one"}
-                className={`p-2 rounded-lg cursor-pointer transition ${repeatMode === "one" ? "opacity-40 cursor-not-allowed text-muted" : isShuffle ? "bg-primary/25 text-primary-hover border border-primary/30 text-glow" : "text-muted hover:text-text border border-transparent"}`}
+                className={`p-2 rounded-lg cursor-pointer transition ${repeatMode === "one" ? "opacity-40 cursor-not-allowed text-muted" : isShuffle ? "text-primary border border-primary" : "text-muted hover:text-text border border-transparent"}`}
                 aria-pressed={isShuffle}
                 title={repeatMode === "one" ? "Turn off Repeat One to use Shuffle" : "Shuffle"}
               >
@@ -555,7 +554,6 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               </motion.button>
               
               <motion.button 
-                whileHover={{ scale: 1.15 }}
                 whileTap={{ scale: 0.85 }}
                 onClick={prev} 
                 className="p-2 text-muted hover:text-text cursor-pointer transition"
@@ -579,7 +577,6 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               </motion.button>
               
               <motion.button 
-                whileHover={{ scale: 1.15 }}
                 whileTap={{ scale: 0.85 }}
                 onClick={next} 
                 className="p-2 text-muted hover:text-text cursor-pointer transition"
@@ -591,7 +588,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               
               <button
                 onClick={() => setRepeatMode(repeatMode === "none" ? "all" : repeatMode === "all" ? "one" : "none")}
-                className={`p-2 rounded-lg cursor-pointer relative transition hover:scale-105 ${repeatMode !== "none" ? "bg-primary/25 text-primary-hover border border-primary/30 text-glow" : "text-muted hover:text-text border border-transparent"}`}
+                className={`p-2 rounded-lg cursor-pointer relative transition ${repeatMode !== "none" ? "text-primary border border-primary" : "text-muted hover:text-text border border-transparent"}`}
                 aria-label={`Repeat mode: ${repeatMode === "none" ? "off" : repeatMode === "all" ? "all" : "one"}`}
                 title="Repeat Mode"
               >
@@ -609,20 +606,20 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
 
               <button
                 onClick={handleShare}
-                className={`p-2 cursor-pointer transition hover:scale-105 ${copied ? "text-primary text-glow animate-pulse" : "text-muted hover:text-text"}`}
+                className={`p-2 cursor-pointer transition ${copied ? "text-primary" : "text-muted hover:text-text"}`}
                 title={copied ? "Link Copied!" : "Share track"}
               >
                 {copied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
               </button>
 
-              <AddToPlaylistMenu song={currentSong} className="!p-0 !bg-transparent hover:!bg-transparent hover:scale-105" />
+              <AddToPlaylistMenu song={currentSong} className="!p-0 !bg-transparent hover:!bg-transparent" />
 
               {!isPodcast && (
                 <button
                   onClick={() => currentSong && triggerRadio(currentSong.videoId)}
-                  className={`p-2 cursor-pointer transition hover:scale-105 ${
+                  className={`p-2 cursor-pointer transition ${
                     isRadio
-                      ? "text-primary text-glow"
+                      ? "text-primary"
                       : "text-muted hover:text-text"
                   }`}
                   title={isRadio ? "Radio active" : "Start Radio from this song"}
@@ -637,11 +634,11 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                 <button
                   disabled={!currentSong.metadata?.videoAvailable}
                   onClick={() => setPodcastMode(podcastMode === "video" ? "audio" : "video")}
-                  className={`p-2 cursor-pointer transition hover:scale-105 ${
+                  className={`p-2 cursor-pointer transition ${
                     !currentSong.metadata?.videoAvailable
                       ? "opacity-35 cursor-not-allowed text-muted/40"
                       : podcastMode === "video"
-                      ? "text-primary text-glow"
+                      ? "text-primary"
                       : "text-muted hover:text-text"
                   }`}
                   title={
@@ -656,7 +653,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
 
               <button
                 onClick={() => setShowQueue(true)}
-                className="p-2 text-muted hover:text-text cursor-pointer transition hover:scale-105"
+                className="p-2 text-muted hover:text-text cursor-pointer transition"
                 title="Show Play Queue"
               >
                 <ListMusic className="w-4 h-4" />
@@ -676,7 +673,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                 value={volume}
                 aria-label="Volume"
                 onChange={(e) => setVolume(parseFloat(e.target.value))}
-                className="w-full h-1 bg-border/40 rounded-full appearance-none cursor-pointer accent-primary focus:outline-none"
+                className="w-full h-1 bg-border/40 appearance-none cursor-pointer accent-primary focus:outline-none"
                 style={{
                   background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${volume * 100}%, var(--border) ${volume * 100}%, var(--border) 100%)`
                 }}
@@ -756,14 +753,14 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
               onClick={() => setShowQueue(false)}
-              className="absolute inset-0 bg-black/85 backdrop-blur-md"
+              className="absolute inset-0 bg-black/85"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.92 }}
               transition={{ duration: 0.2 }}
-              className="relative w-full max-w-md bg-surface border border-border/60 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] z-10 p-5 md:p-6"
+              className="relative w-full max-w-md bg-surface border border-border/60 rounded-2xl overflow-hidden flex flex-col max-h-[85vh] z-10 p-5 md:p-6"
             >
               <div className="border-b border-border/20 pb-3 mb-3 flex justify-between items-center">
                 <h3 className="font-editorial text-text font-bold text-lg">Play Queue ({queue.length})</h3>
@@ -872,7 +869,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowMemoryModal(false)}
-              className="absolute inset-0 bg-background/90 backdrop-blur-md"
+              className="absolute inset-0 bg-background/90"
             />
             
             <motion.div
@@ -880,7 +877,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ type: "spring", duration: 0.35 }}
-              className="relative w-full max-w-md bg-surface border border-border/80 rounded-2xl p-6 shadow-2xl space-y-6 z-10 text-left"
+              className="relative w-full max-w-md bg-surface border border-border/80 rounded-2xl p-6 space-y-6 z-10 text-left"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -903,7 +900,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               </div>
 
               {memorySuccess ? (
-                <div className="py-8 text-center text-accent text-sm font-semibold animate-pulse">
+                <div className="py-8 text-center text-accent text-sm font-semibold">
                   Memory attached successfully to this record.
                 </div>
               ) : (
@@ -987,13 +984,13 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
             transition={{ type: "spring", duration: 0.3 }}
             className="fixed inset-0 z-[1000] flex items-end justify-center p-4 md:items-center md:justify-center pointer-events-none"
           >
-            <div className="absolute inset-0 bg-background/60 backdrop-blur-sm pointer-events-auto" onClick={() => setShowSleepTimer(false)} />
+            <div className="absolute inset-0 bg-background/60 pointer-events-auto" onClick={() => setShowSleepTimer(false)} />
             <motion.div
-              className="relative w-full max-w-sm bg-surface border border-border/80 rounded-2xl p-5 shadow-2xl pointer-events-auto"
+              className="relative w-full max-w-sm bg-surface border border-border/80 rounded-2xl p-5 pointer-events-auto"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-lg">
+                  <div className="p-2 bg-primary/10 border border-primary/20 text-primary rounded-lg">
                     <Clock className="w-5 h-5" />
                   </div>
                   <div>
@@ -1012,21 +1009,21 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
               </div>
 
               {sleepTimerEndTime && sleepTimerDuration && (
-                <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center justify-between">
+                <div className="mb-4 p-3 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-amber-400 font-semibold">Active Timer</p>
-                    <p className="text-sm text-amber-300 font-bold mt-0.5">
+                    <p className="text-xs text-primary font-semibold">Active Timer</p>
+                    <p className="text-sm text-primary font-bold mt-0.5">
                       {sleepTimerDuration === "end-of-track"
                         ? "End of current track"
                         : `${sleepTimerDuration} minutes`}
                     </p>
-                    <p className="text-[10px] text-amber-500/80 mt-0.5">
+                    <p className="text-[10px] text-primary/80 mt-0.5">
                       Stops at {new Date(sleepTimerEndTime).toLocaleTimeString()}
                     </p>
                   </div>
                   <button
                     onClick={clearSleepTimer}
-                    className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500 text-amber-400 text-[10px] font-bold rounded-lg transition cursor-pointer"
+                    className="px-3 py-1.5 bg-primary/20 hover:bg-primary/30 border border-primary text-primary text-[10px] font-bold rounded-lg transition cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1040,7 +1037,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                     onClick={() => setSleepTimer(mins)}
                     className={`p-3 rounded-xl border transition cursor-pointer ${
                       sleepTimerDuration === mins
-                        ? "bg-primary/20 border-primary text-primary shadow-md box-glow"
+                        ? "bg-primary/20 border-primary text-primary"
                         : "bg-surface-elevated/40 border-border/30 text-muted hover:text-text hover:border-primary/50"
                     }`}
                   >
@@ -1056,7 +1053,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                 onClick={() => setSleepTimer("end-of-track")}
                 className={`w-full p-3 rounded-xl border transition cursor-pointer ${
                   sleepTimerDuration === "end-of-track"
-                    ? "bg-primary/20 border-primary text-primary shadow-md box-glow"
+                    ? "bg-primary/20 border-primary text-primary"
                     : "bg-surface-elevated/40 border-border/30 text-muted hover:text-text hover:border-primary/50"
                 }`}
               >
