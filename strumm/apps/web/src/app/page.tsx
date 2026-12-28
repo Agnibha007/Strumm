@@ -5,7 +5,7 @@ import { useAuthStore } from "web/store/useAuthStore";
 import ApkDownloadPrompt from "web/components/ApkDownloadPrompt";
 import ApkDownloadButton from "web/components/ApkDownloadButton";
 
-import LoginPage from "./login/page";
+import Landing from "web/components/Landing";
 import DiscoverySection, { DiscoverySkeleton } from "web/components/DiscoverySection";
 import LikedSongsSection, { LikedSongsSkeleton } from "web/components/LikedSongsSection";
 import RecentlyPlayedPlaylist from "web/components/RecentlyPlayedPlaylist";
@@ -26,7 +26,7 @@ export default function HomePage() {
   }, []);
 
   if (!user) {
-    return <LoginPage />;
+    return <Landing />;
   }
 
   return (
