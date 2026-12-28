@@ -10,6 +10,7 @@ import { apiUrl, cleanText } from "web/lib/api";
 import { useRouter } from "next/navigation";
 import SongArtwork from "web/components/SongArtwork";
 import { ARTWORK_QUALITY_HIGH } from "web/lib/media";
+import PageHeader from "web/components/PageHeader";
 
 const PlaylistImport = dynamic(() => import("web/components/PlaylistImport"), {
   loading: () => (
@@ -153,17 +154,7 @@ export default function PlaylistsPage() {
   return (
     <div className="space-y-10 soft-enter">
       {/* Header */}
-      <header className="reform-panel p-6 sm:p-8 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-5">
-        <div>
-          <span className="reform-chip">Library</span>
-          <h1 className="reform-heading-xl text-text mt-3">
-            Playlists
-          </h1>
-          <p className="mt-3 text-sm text-muted max-w-xl">
-            Build, import, and manage your playlists.
-          </p>
-        </div>
-        
+      <PageHeader index="02" label="Library" title="Playlists">
         <button
           onClick={() => setCreateMode("choose")}
           className="flex items-center justify-center gap-2 px-5 py-3 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold cursor-pointer transition"
@@ -171,7 +162,7 @@ export default function PlaylistsPage() {
           <Plus className="w-4 h-4" />
           Create Playlist
         </button>
-      </header>
+      </PageHeader>
 
       {createMode && (
         <div className="bg-surface border border-border/60 rounded-xl p-6 space-y-5">

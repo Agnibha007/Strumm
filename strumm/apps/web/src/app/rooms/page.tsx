@@ -6,6 +6,7 @@ import { Headphones, Plus, Radio, Users } from "lucide-react";
 import { authFetch } from "web/lib/auth-client";
 import { apiUrl } from "web/lib/api";
 import { useAuthStore } from "web/store/useAuthStore";
+import PageHeader from "web/components/PageHeader";
 
 type Room = {
   id: string;
@@ -93,13 +94,9 @@ export default function RoomsPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-0 py-2 md:px-0 soft-enter">
-      <header className="reform-panel mb-8 p-6 sm:p-8">
-        <span className="reform-chip mb-3"><Radio size={14} /> Listen together</span>
-        <h1 className="reform-heading-xl text-text mt-2">Rooms</h1>
-        <p className="mt-3 max-w-2xl text-sm sm:text-base text-muted font-medium">
-          Start a listening room, invite friends with a code, and share the same music queue in real time.
-        </p>
-      </header>
+      <div className="mb-8">
+        <PageHeader index="05" label="Listen together" title="Rooms" />
+      </div>
 
       <section className="mb-8 grid gap-4 md:grid-cols-2">
         <form onSubmit={createRoom} className="reform-panel p-5 sm:p-6">

@@ -8,6 +8,7 @@ import { authFetch } from "web/lib/auth-client";
 import { apiUrl, cleanText } from "web/lib/api";
 import SafePodcastImage from "web/components/SafePodcastImage";
 import { CardGridSkeleton } from "web/components/PageSkeleton";
+import PageHeader from "web/components/PageHeader";
 
 export default function PodcastHomePage() {
   const { token, user } = useAuthStore();
@@ -111,15 +112,7 @@ export default function PodcastHomePage() {
   return (
     <div className="space-y-10 max-w-6xl soft-enter">
       {/* Header */}
-      <header className="reform-panel p-6 sm:p-8">
-        <span className="reform-chip">Shows &amp; episodes</span>
-        <h1 className="reform-heading-xl text-text mt-3">
-          Podcasts
-        </h1>
-        <p className="mt-3 text-sm text-muted max-w-2xl">
-          Follow shows, import RSS feeds, and save episodes for offline listening.
-        </p>
-      </header>
+      <PageHeader index="03" label="Listen" title="Podcasts" />
 
       <div className="flex items-start gap-3 reform-panel p-4 sm:p-5 text-sm text-muted" role="note">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

@@ -425,7 +425,7 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
           <button
             onClick={handlePlayAll}
             disabled={playlist.songs.length === 0}
-            className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold rounded-lg flex items-center gap-2 shadow-md cursor-pointer transition select-none disabled:opacity-50"
+            className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-background text-xs font-semibold rounded-lg flex items-center gap-2 shadow-md cursor-pointer transition select-none disabled:opacity-50"
           >
             <Play className="w-4 h-4 fill-current" />
             Play Folder

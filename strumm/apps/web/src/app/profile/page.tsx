@@ -13,6 +13,7 @@ import Link from "next/link";
 import SongArtwork from "web/components/SongArtwork";
 import { PageSkeleton } from "web/components/PageSkeleton";
 import { ARTWORK_QUALITY_THUMBNAIL, ARTWORK_QUALITY_LOW } from "web/lib/media";
+import PageHeader from "web/components/PageHeader";
 
 const SoundDNAChart = dynamic(() => import("web/components/SoundDNAChart"), {
   ssr: false,
@@ -479,15 +480,7 @@ function ProfilePageContent() {
   return (
     <div className="space-y-10 max-w-5xl soft-enter">
       {/* Header */}
-      <header className="reform-panel p-6 sm:p-8">
-        <span className="reform-chip">Identity</span>
-        <h1 className="reform-heading-xl text-text mt-3">
-          {isOwnProfile ? "Profile" : `${displayedUser.displayName}'s Profile`}
-        </h1>
-        <p className="mt-3 text-sm text-muted max-w-2xl">
-          Your listening identity, badges, and taste profile.
-        </p>
-      </header>
+      <PageHeader index="07" label="Profile" title={isOwnProfile ? "Profile" : `${displayedUser.displayName}'s profile`} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Premium Physical Passport Card */}

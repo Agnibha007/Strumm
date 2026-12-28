@@ -13,6 +13,7 @@ import {
 import { authFetch } from "web/lib/auth-client";
 import { apiUrl, cleanText } from "web/lib/api";
 import { uploadAvatar } from "web/lib/media-api";
+import PageHeader from "web/components/PageHeader";
 
 const QUALITY_OPTIONS = [
   { id: "data-saver", label: "Data Saver", detail: "Lower video quality and lighter media preload.", icon: WifiLow },
@@ -544,17 +545,11 @@ export default function SettingsPage() {
   return (
     <div className="space-y-8 max-w-6xl soft-enter">
       {/* Header */}
-      <header className="reform-panel p-6 sm:p-8">
-        <span className="reform-chip">Preferences</span>
-        <h1 className="reform-heading-xl text-text mt-3">Settings</h1>
-        <p className="mt-3 text-sm text-muted max-w-2xl">
-          Manage your profile, security, playback, and theme.
-        </p>
-      </header>
+      <PageHeader index="08" label="Account" title="Settings" />
 
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Left: Section Navigation */}
-        <nav className="lg:w-56 flex-shrink-0 space-y-1.5 reform-panel p-3 h-fit" aria-label="Settings sections">
+        <nav className="lg:w-56 flex-shrink-0 h-fit border border-border py-2" aria-label="Settings sections">
           {sections.map((section) => {
             const Icon = section.icon;
             const active = activeSection === section.id;
@@ -562,14 +557,14 @@ export default function SettingsPage() {
               <button
                 key={section.id}
                 onClick={() => setActiveSection(section.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold uppercase tracking-wide transition cursor-pointer text-left border ${
+                className={`w-full flex items-center gap-3 px-4 py-3 border-l-2 text-xs uppercase tracking-[0.2em] font-mono transition cursor-pointer text-left ${
                   active
-                    ? "bg-primary text-background border-primary shadow-[0_8px_24px_-12px_var(--glow)]"
-                    : "text-muted hover:text-text hover:bg-surface-elevated/70 border-transparent hover:border-border/70"
+                    ? "border-primary text-primary bg-surface-elevated"
+                    : "border-transparent text-muted hover:text-text hover:bg-surface-elevated"
                 }`}
                 aria-current={active ? "true" : undefined}
               >
-                <Icon className={`w-4 h-4 ${active ? "text-background" : "text-muted"}`} aria-hidden="true" />
+                <Icon className={`w-4 h-4 ${active ? "text-primary" : "text-muted"}`} aria-hidden="true" />
                 {section.label}
               </button>
             );
