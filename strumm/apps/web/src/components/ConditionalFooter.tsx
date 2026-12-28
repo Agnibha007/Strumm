@@ -39,7 +39,7 @@ export default function ConditionalFooter() {
   return (
     <footer className={`relative z-10 border-t border-border bg-background mt-auto ${shellOffset}`}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 py-4 sm:py-5">
-        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-2 text-[11px] font-mono text-muted">
+        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-2 text-[10px] uppercase tracking-[0.15em] font-mono text-muted">
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
             <span className="font-semibold text-text whitespace-nowrap">© {new Date().getFullYear()} Strumm</span>
             {footerLinks.slice(0, 6).map((link) => (

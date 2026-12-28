@@ -54,14 +54,14 @@ export default function Navigation() {
         key={item.href}
         href={item.href}
         aria-current={isActive ? "page" : undefined}
-        className={`flex items-center gap-3 px-4 h-10 text-sm font-medium transition cursor-pointer select-none border-l-2 ${
+        className={`flex items-center gap-3 px-4 h-10 font-mono text-xs tracking-[0.2em] uppercase transition cursor-pointer select-none border-l-2 ${
           isActive
-            ? "bg-text text-background border-primary font-semibold"
+            ? "border-primary text-primary bg-surface-elevated"
             : "border-transparent text-muted hover:text-text hover:bg-surface-hover"
         }`}
       >
         <Icon
-          className={`w-4 h-4 flex-shrink-0 ${isActive ? "text-background" : "text-muted"}`}
+          className={`w-4 h-4 flex-shrink-0 ${isActive ? "text-primary" : "text-muted"}`}
           strokeWidth={1.6}
         />
         <span className="truncate">{item.label}</span>
@@ -71,7 +71,7 @@ export default function Navigation() {
 
   return (
     <>
-      <aside className="hidden md:flex fixed inset-y-0 left-0 w-[220px] bg-background border-r border-border flex-col z-30 md:pb-[78px]">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 w-[220px] bg-surface border-r border-border flex-col z-30 md:pb-[78px]">
         <div className="px-4 h-14 flex items-center border-b border-border flex-shrink-0">
           <Link
             href="/"
@@ -95,7 +95,7 @@ export default function Navigation() {
         </div>
 
         {user && (
-          <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-2 flex-shrink-0 bg-background">
+          <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-2 flex-shrink-0">
             <Link href="/profile" className="flex items-center gap-2.5 min-w-0 flex-1 group">
               {avatarUrl ? (
                 <img

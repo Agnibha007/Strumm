@@ -265,7 +265,7 @@ export default function FriendActivitySidebar({
   if (isCollapsed) {
     return (
       <>
-        <aside className="w-14 border-l border-border bg-background hidden xl:flex flex-col h-screen fixed right-0 top-0 pb-[78px] z-20 items-center">
+        <aside className="w-14 border-l border-border bg-surface hidden xl:flex flex-col h-screen fixed right-0 top-0 pb-[78px] z-20 items-center">
           <div className="w-full h-14 flex items-center justify-center border-b border-border flex-shrink-0">
             <button
               type="button"
@@ -356,7 +356,7 @@ export default function FriendActivitySidebar({
 
   return (
     <>
-      <aside className="w-72 border-l border-border bg-background hidden xl:flex flex-col h-screen fixed right-0 top-0 pb-[78px] z-20 overflow-y-auto">
+      <aside className="w-72 border-l border-border bg-surface hidden xl:flex flex-col h-screen fixed right-0 top-0 pb-[78px] z-20 overflow-y-auto">
         <div className="flex items-center justify-between border-b border-border px-4 h-14 flex-shrink-0">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-muted" strokeWidth={1.6} />

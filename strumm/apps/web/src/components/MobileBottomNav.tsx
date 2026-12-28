@@ -39,7 +39,7 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border h-14 safe-area-bottom"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-border h-14 safe-area-bottom"
     >
       <div className="grid grid-cols-6 h-full">
         {primaryNavItems.map((item) => {
@@ -53,13 +53,16 @@ export default function MobileBottomNav() {
               aria-label={item.label}
               aria-current={active ? "page" : undefined}
               title={item.label}
-              className={`flex items-center justify-center border-r last:border-r-0 border-border transition ${
+              className={`flex flex-col items-center justify-center gap-0.5 min-w-0 border-t-2 transition ${
                 active
-                  ? "bg-text text-background"
-                  : "text-muted hover:text-text hover:bg-surface-hover"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted hover:text-text"
               }`}
             >
               <Icon className="w-5 h-5" strokeWidth={1.6} />
+              <span aria-hidden="true" className="w-full truncate text-center font-mono text-[9px] uppercase">
+                {item.label}
+              </span>
             </Link>
           );
         })}
@@ -69,7 +72,7 @@ export default function MobileBottomNav() {
       {isMenuOpen && (
         <div
           role="menu"
-          className="absolute bottom-full mb-2 left-0 right-0 mx-auto w-44 bg-background border border-border-strong rounded-md shadow-lg z-50"
+          className="absolute bottom-full mb-2 left-0 right-0 mx-auto w-44 bg-background border border-border-strong z-50"
         >
           {secondaryNavItems.map((item) => {
             const Icon = item.icon;
@@ -82,7 +85,7 @@ export default function MobileBottomNav() {
                 onClick={() => setIsMenuOpen(false)}
                 className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium transition ${
                   active
-                    ? "bg-text text-background"
+                    ? "text-primary bg-surface-elevated"
                     : "text-text hover:bg-text hover:text-background"
                 }`}
               >
@@ -101,7 +104,7 @@ export default function MobileBottomNav() {
           aria-haspopup="menu"
           aria-expanded={isMenuOpen}
           aria-label="More options"
-          className="flex items-center justify-center w-10 h-10 bg-background border border-border rounded-full shadow-md hover:bg-surface-hover cursor-pointer"
+          className="flex items-center justify-center w-10 h-10 bg-background border border-border hover:bg-surface-hover cursor-pointer"
         >
           <MoreHorizontal className="w-5 h-5 text-muted" strokeWidth={1.6} />
         </button>
