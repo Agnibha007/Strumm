@@ -3,24 +3,25 @@
 :root,
 [data-theme="Obsidian"] {
   /* Signal Dark (Default brutalist theme) */
-  --background: #0A0A0A;
-  --surface: #141414;
-  --surface-elevated: #101010;
-  --surface-hover: #191919;
-  --primary: #FF3B1F;
-  --primary-hover: #FF5D45;
-  --accent: #FF3B1F;
-  --text: #F2F0EA;
-  --text-on-primary: #0A0A0A;
-  --muted: #B5B2A8;
+  --background: #101112;
+  --surface: #141516;
+  --surface-elevated: #1b1c1d;
+  --surface-hover: #222324;
+  --primary: #f0541e;
+  --primary-hover: #ff6a37;
+  --accent: #e6e4df;
+  --text: #e6e4df;
+  --text-on-primary: #101112;
+  --muted: #8a8a86;
   --ink-3: #8A8882;
-  --border: #2A2A2A;
-  --border-strong: #F2F0EA;
+  --border: #2a2b2c;
+  --border-strong: #e6e4df;
   --success: #3DD46A;
-  --danger: #FF3B1F;
+  --danger: #f0541e;
   --glow: transparent;
 }
 
+/* Dark themes change the accent only; Paper is the light mode. */
 /* ── Paper (Brutalist light mode) ── */
 [data-theme="Paper"] {
   --background: #F2F0EA;
@@ -43,182 +44,83 @@
 
 /* ── Black Cherry ── */
 [data-theme="Black Cherry"] {
-  --background: #0A0607;
-  --surface: #150D0F;
-  --surface-elevated: #1B1013;
-  --surface-hover: #241519;
-  --primary: #FF3B64;
-  --primary-hover: #FF6283;
+  --primary: #FF2D55;
+  --primary-hover: #FF5C7A;
   --accent: #FFE066;
-  --text: #F7F1F3;
-  --text-on-primary: #0A0607;
-  --muted: #C7A3AB;
-  --ink-3: #997980;
-  --border: #3A2228;
-  --border-strong: #F7F1F3;
   --success: #4EE08A;
   --danger: #FF3B64;
-  --glow: transparent;
 }
 
 /* ── Vinyl Classic ── */
 [data-theme="Vinyl Classic"] {
-  --background: #0B0907;
-  --surface: #171310;
-  --surface-elevated: #1D1814;
-  --surface-hover: #26201A;
   --primary: #FFB347;
-  --primary-hover: #FFC874;
+  --primary-hover: #FFC97A;
   --accent: #E0C097;
-  --text: #F5EFE7;
-  --text-on-primary: #0B0907;
-  --muted: #C8B097;
-  --ink-3: #9C8770;
-  --border: #382F26;
-  --border-strong: #F5EFE7;
   --success: #4EE08A;
   --danger: #FF5A3D;
-  --glow: transparent;
 }
 
 /* ── Ocean Drive (Cobalt) ── */
 [data-theme="Ocean Drive"] {
-  --background: #0A0C10;
-  --surface: #131720;
-  --surface-elevated: #10141B;
-  --surface-hover: #191E2A;
-  --primary: #4D7CFF;
-  --primary-hover: #7397FF;
-  --accent: #4D7CFF;
-  --text: #EEF3FF;
-  --text-on-primary: #07090D;
-  --muted: #B4BED2;
-  --ink-3: #8A93A8;
-  --border: #2A3140;
-  --border-strong: #EEF3FF;
+  --primary: #38BDF8;
+  --primary-hover: #7DD3FC;
+  --accent: #FF2E93;
   --success: #4EE08A;
   --danger: #FF5A5A;
-  --glow: transparent;
 }
 
 /* ── Monochrome ── */
 [data-theme="Monochrome"] {
-  --background: #080808;
-  --surface: #121212;
-  --surface-elevated: #171717;
-  --surface-hover: #1E1E1E;
-  --primary: #D4D4D8;
-  --primary-hover: #F4F4F5;
-  --accent: #E4E4E7;
-  --text: #F4F4F5;
-  --text-on-primary: #080808;
-  --muted: #A8A8B0;
-  --ink-3: #8A8A93;
-  --border: #303036;
-  --border-strong: #F4F4F5;
+  --primary: #E6E4DF;
+  --primary-hover: #FFFFFF;
+  --accent: #A1A1AA;
   --success: #4EE08A;
   --danger: #FF5A5A;
-  --glow: transparent;
 }
 
 /* ── Aurora (Acid) ── */
 [data-theme="Aurora"] {
-  --background: #0C0D0A;
-  --surface: #151712;
-  --surface-elevated: #11130F;
-  --surface-hover: #1B1E17;
-  --primary: #B8FF3C;
-  --primary-hover: #CEFF70;
-  --accent: #B8FF3C;
-  --text: #EEF2E6;
-  --text-on-primary: #0C0D0A;
-  --muted: #B4BBA8;
-  --ink-3: #8A9180;
-  --border: #2D3328;
-  --border-strong: #EEF2E6;
+  --primary: #00D084;
+  --primary-hover: #34F5A8;
+  --accent: #7C83FF;
   --success: #B8FF3C;
   --danger: #FF5A3D;
-  --glow: transparent;
 }
 
 /* ── Cyberpunk ── */
 [data-theme="Cyberpunk"] {
-  --background: #08080A;
-  --surface: #121216;
-  --surface-elevated: #18181D;
-  --surface-hover: #202026;
   --primary: #FAFF00;
-  --primary-hover: #FCFF5C;
-  --accent: #00E5FF;
-  --text: #F5F5F7;
-  --text-on-primary: #08080A;
-  --muted: #B2B2BA;
-  --ink-3: #8C8C96;
-  --border: #2F2F3A;
-  --border-strong: #F5F5F7;
+  --primary-hover: #FFFF66;
+  --accent: #00F0FF;
   --success: #3DD46A;
   --danger: #FF4D4D;
-  --glow: transparent;
 }
 
 /* ── Sunset Blvd ── */
 [data-theme="Sunset Blvd"] {
-  --background: #0C0810;
-  --surface: #181020;
-  --surface-elevated: #1E1428;
-  --surface-hover: #271A34;
   --primary: #FFB000;
-  --primary-hover: #FFC547;
-  --accent: #FF62D8;
-  --text: #FAF4EB;
-  --text-on-primary: #0C0810;
-  --muted: #CFB28E;
-  --ink-3: #A189A8;
-  --border: #3B284C;
-  --border-strong: #FAF4EB;
+  --primary-hover: #FFD000;
+  --accent: #FF4FD8;
   --success: #4EE08A;
   --danger: #FF5A5A;
-  --glow: transparent;
 }
 
 /* ── Sage Forest ── */
 [data-theme="Sage Forest"] {
-  --background: #080B09;
-  --surface: #121714;
-  --surface-elevated: #171D1A;
-  --surface-hover: #1E2622;
   --primary: #9AE6B4;
-  --primary-hover: #C0F2D1;
-  --accent: #DCE8E0;
-  --text: #F0F5F2;
-  --text-on-primary: #080B09;
-  --muted: #ACC0B4;
-  --ink-3: #83968B;
-  --border: #2C3831;
-  --border-strong: #F0F5F2;
+  --primary-hover: #C6F6D5;
+  --accent: #E2E8F0;
   --success: #9AE6B4;
   --danger: #FF6B5B;
-  --glow: transparent;
 }
 
 /* ── Midnight Amethyst ── */
 [data-theme="Midnight Amethyst"] {
-  --background: #09070D;
-  --surface: #14101C;
-  --surface-elevated: #191423;
-  --surface-hover: #221B30;
-  --primary: #B07CFF;
-  --primary-hover: #C8A1FF;
+  --primary: #A855F7;
+  --primary-hover: #C084FC;
   --accent: #FDE047;
-  --text: #F6F3FA;
-  --text-on-primary: #09070D;
-  --muted: #BEB1D6;
-  --ink-3: #9386AA;
-  --border: #342B47;
-  --border-strong: #F6F3FA;
   --success: #4EE08A;
   --danger: #FF5C72;
-  --glow: transparent;
 }
 
 /* ── Custom ── */
@@ -257,18 +159,26 @@
   --color-glow: var(--glow);
 
   --font-sans: var(--font-ibm-plex-sans), "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-display: var(--font-space-grotesk), "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, Consolas, monospace;
   --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Global brutalist geometry (0px corners across all 44 routes) */
+  /* Global brutalist geometry (near-square corners, no shadows) */
   --radius-xs: 0px;
   --radius-sm: 0px;
   --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
-  --radius-3xl: 0px;
-  --radius-4xl: 0px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+  --radius-4xl: 2px;
+
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
 }
 
 /* Micro-Animations toggle — hard kill for all CSS-driven motion */
@@ -314,9 +224,11 @@ body {
 }
 
 /* Brutalist Typography */
+h1, h2, h3, h4, .font-editorial, nav, label {
+  font-family: var(--font-display);
+}
 h1, h2, h3, h4, .font-editorial {
-  font-family: var(--font-space-grotesk), "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   font-weight: 700;
 }
 
@@ -375,8 +287,8 @@ h2, h3 { line-height: 1.1; }
 }
 
 .reform-heading-xl {
-  font-family: var(--font-space-grotesk), "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
-  font-size: clamp(2.1rem, 4.2vw, 3.5rem);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.5vw, 3rem);
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 0.98;

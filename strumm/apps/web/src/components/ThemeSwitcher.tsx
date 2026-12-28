@@ -12,18 +12,18 @@ export const STRUMM_THEMES: Array<{
   accent: string;
   border: string;
 }> = [
-  { name: "Obsidian", label: "Signal (Obsidian)", desc: "High-contrast dark ground with vermilion accent.", bg: "#0A0A0A", accent: "#FF3B1F", border: "#2A2A2A" },
+  { name: "Obsidian", label: "Signal (Obsidian)", desc: "High-contrast dark ground with orange accent.", bg: "#101112", accent: "#f0541e", border: "#2a2b2c" },
   { name: "Paper", label: "Paper", desc: "Warm newsprint light mode with deep crimson accent.", bg: "#F2F0EA", accent: "#B82A15", border: "#CFCBC1" },
-  { name: "Aurora", label: "Acid (Aurora)", desc: "Olive-black surface with electric lime accent.", bg: "#0C0D0A", accent: "#B8FF3C", border: "#2D3328" },
-  { name: "Ocean Drive", label: "Cobalt (Ocean Drive)", desc: "Slate-dark ground with crisp cobalt accent.", bg: "#0A0C10", accent: "#4D7CFF", border: "#2A3140" },
-  { name: "Monochrome", label: "Monochrome", desc: "Pure neutral black, silver, and white.", bg: "#080808", accent: "#D4D4D8", border: "#303036" },
-  { name: "Black Cherry", label: "Black Cherry", desc: "Dark espresso-red base with sharp rose accent.", bg: "#0A0607", accent: "#FF3B64", border: "#3A2228" },
-  { name: "Vinyl Classic", label: "Vinyl Classic", desc: "Warm charcoal ground with amber accent.", bg: "#0B0907", accent: "#FFB347", border: "#382F26" },
-  { name: "Cyberpunk", label: "Cyberpunk", desc: "Near-black ground with stark yellow accent.", bg: "#08080A", accent: "#FAFF00", border: "#2F2F3A" },
-  { name: "Sunset Blvd", label: "Sunset Blvd", desc: "Deep plum-black with gold accent.", bg: "#0C0810", accent: "#FFB000", border: "#3B284C" },
-  { name: "Sage Forest", label: "Sage Forest", desc: "Pine-black ground with muted mint accent.", bg: "#080B09", accent: "#9AE6B4", border: "#2C3831" },
-  { name: "Midnight Amethyst", label: "Midnight Amethyst", desc: "Deep violet ground with bright lavender accent.", bg: "#09070D", accent: "#B07CFF", border: "#342B47" },
-  { name: "Custom", label: "Custom", desc: "Pick your own accent and text colors.", bg: "#0A0B0E", accent: "#6C8CFF", border: "#2B3140" },
+  { name: "Aurora", label: "Aurora", desc: "Fresh green accent.", bg: "#101112", accent: "#00D084", border: "#2a2b2c" },
+  { name: "Ocean Drive", label: "Ocean Drive", desc: "Cool sky-blue accent.", bg: "#101112", accent: "#38BDF8", border: "#2a2b2c" },
+  { name: "Monochrome", label: "Monochrome", desc: "Off-white accent.", bg: "#101112", accent: "#E6E4DF", border: "#2a2b2c" },
+  { name: "Black Cherry", label: "Black Cherry", desc: "Sharp rose accent.", bg: "#101112", accent: "#FF2D55", border: "#2a2b2c" },
+  { name: "Vinyl Classic", label: "Vinyl Classic", desc: "Warm amber accent.", bg: "#101112", accent: "#FFB347", border: "#2a2b2c" },
+  { name: "Cyberpunk", label: "Cyberpunk", desc: "Stark yellow accent.", bg: "#101112", accent: "#FAFF00", border: "#2a2b2c" },
+  { name: "Sunset Blvd", label: "Sunset Blvd", desc: "Gold accent.", bg: "#101112", accent: "#FFB000", border: "#2a2b2c" },
+  { name: "Sage Forest", label: "Sage Forest", desc: "Muted mint accent.", bg: "#101112", accent: "#9AE6B4", border: "#2a2b2c" },
+  { name: "Midnight Amethyst", label: "Midnight Amethyst", desc: "Bright violet accent.", bg: "#101112", accent: "#A855F7", border: "#2a2b2c" },
+  { name: "Custom", label: "Custom", desc: "Pick your own accent and text colors.", bg: "#101112", accent: "#6C8CFF", border: "#2a2b2c" },
 ];
 
 export default function ThemeSwitcher() {
