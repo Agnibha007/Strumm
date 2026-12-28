@@ -9,6 +9,7 @@ import { PageSkeleton } from "web/components/PageSkeleton";
 import { ARTWORK_QUALITY_MEDIUM } from "web/lib/media";
 import Link from "next/link";
 import { BarChart3, Clock, Music, Headphones, TrendingUp } from "lucide-react";
+import PageHeader from "web/components/PageHeader";
 
 interface ListeningStats {
   period_days: number;
@@ -103,15 +104,7 @@ export default function StatsPage() {
   return (
     <div className="space-y-10 max-w-6xl pb-10 soft-enter">
       {/* Header */}
-      <div>
-        <span className="reform-chip">
-          Analytics
-        </span>
-        <h1 className="text-4xl font-editorial text-text tracking-tight font-bold mt-1">
-          Listening Statistics
-        </h1>
-        <p className="text-sm text-muted mt-2">Discover your music taste and listening habits.</p>
-      </div>
+      <PageHeader index="09" label="Analytics" title="Listening statistics" />
 
       {/* Period Selector */}
       <div className="flex gap-2 flex-wrap">

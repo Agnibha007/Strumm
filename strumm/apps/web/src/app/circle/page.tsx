@@ -19,6 +19,7 @@ import {
   USER_NOT_LISTENING,
   WS_CONNECTED,
 } from "web/services/realtime";
+import PageHeader from "web/components/PageHeader";
 
 interface Friend {
   id: string;
@@ -317,8 +318,8 @@ export default function CirclePage() {
     const currentSong = usePlayerStore.getState().currentSong;
 
     return (
-      <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-background/85 backdrop-blur-sm">
-        <div className="w-full max-w-sm bg-surface border border-border/80 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-background/85">
+        <div className="w-full max-w-sm bg-surface border border-border/80 rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-border/20 pb-3">
             <div className="min-w-0">
               <span className="text-[8px] uppercase tracking-widest text-primary font-bold block">Direct Wave</span>
@@ -425,30 +426,17 @@ export default function CirclePage() {
   return (
     <div className="max-w-6xl space-y-10 pb-12 w-full px-4 md:px-0 min-w-0 overflow-hidden soft-enter">
       {/* Header */}
-      <div className="flex justify-between items-start min-w-0">
-        <div className="min-w-0">
-          <span className="reform-chip">
-            Strumm Social
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-editorial text-text tracking-tight font-bold mt-1">
-            Your Circle
-          </h1>
-          <p className="text-sm text-muted mt-2 max-w-xl line-clamp-2">
-            Social space strictly built around music identity, shared memories, and joint listening.
-          </p>
+      <PageHeader index="04" label="Social" title="Your circle">
+        <div className="flex flex-wrap items-center gap-3">
           {lastRefreshed && (
-            <p className="text-[10px] text-muted mt-1">
-              Last updated: {lastRefreshed.toLocaleTimeString()}
-            </p>
+            <p className="text-[10px] text-muted">Last updated: {lastRefreshed.toLocaleTimeString()}</p>
           )}
-        </div>
-        <div className="flex items-center gap-3 flex-shrink-0">
           {notifications.some(n => !n.read) && (
             <button
               onClick={handleClearNotifications}
               className="p-2.5 bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition rounded-xl flex items-center gap-2 text-xs font-semibold"
             >
-              <Bell className="w-4 h-4 animate-bounce" />
+              <Bell className="w-4 h-4" />
               Clear Alerts
             </button>
           )}
@@ -462,7 +450,7 @@ export default function CirclePage() {
             Refresh
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start min-w-0">
         {/* Left column: Connections, Invitations */}
@@ -684,7 +672,7 @@ export default function CirclePage() {
                                 </div>
                                 <button
                                   onClick={() => playSong(notif.song, [notif.song])}
-                                  className="p-1 bg-primary text-[var(--text-on-primary)] rounded-full hover:scale-105 transition flex-shrink-0 cursor-pointer"
+                                  className="p-1 bg-primary text-[var(--text-on-primary)] rounded-full transition flex-shrink-0 cursor-pointer"
                                   title="Play song"
                                 >
                                   <Play className="w-2.5 h-2.5 fill-current ml-0.5" />

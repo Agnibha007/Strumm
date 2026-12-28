@@ -114,17 +114,17 @@ export default function RoomsPage() {
           </button>
         </form>
 
-        <form onSubmit={joinByCode} className="rounded-2xl border border-border bg-card p-5">
+        <form onSubmit={joinByCode} className="rounded-2xl border border-border bg-surface p-5">
           <div className="mb-4 flex items-center gap-3">
             <span className="rounded-xl bg-primary/10 p-3 text-primary"><Headphones size={20} /></span>
             <div>
               <h2 className="font-semibold">Join with a code</h2>
-              <p className="text-xs text-muted-foreground">Enter the six-character room code.</p>
+              <p className="text-xs text-muted">Enter the six-character room code.</p>
             </div>
           </div>
-          <label className="mb-2 block text-xs font-medium text-muted-foreground" htmlFor="room-code">Room code</label>
+          <label className="mb-2 block text-xs font-medium text-muted" htmlFor="room-code">Room code</label>
           <input id="room-code" value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} placeholder="ABC123" maxLength={6} className="h-11 w-full rounded-xl border border-border bg-background px-3 text-center font-mono text-lg tracking-[0.3em] outline-none focus:border-primary" />
-          <button disabled={busy || code.length !== 6} className="mt-3 h-11 w-full rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted disabled:opacity-50">
+          <button disabled={busy || code.length !== 6} className="mt-3 h-11 w-full rounded-xl border border-border px-4 text-sm font-semibold hover:bg-surface-hover disabled:opacity-50">
             {busy ? "Joining…" : "Join room"}
           </button>
         </form>
@@ -135,31 +135,31 @@ export default function RoomsPage() {
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Your rooms</h2>
-          <button onClick={() => void loadRooms()} className="text-xs font-medium text-muted-foreground hover:text-foreground">Refresh</button>
+          <button onClick={() => void loadRooms()} className="text-xs font-medium text-muted hover:text-foreground">Refresh</button>
         </div>
         {loading ? (
           <div className="grid gap-3 sm:grid-cols-2"><div className="h-28 animate-pulse rounded-2xl bg-muted" /><div className="h-28 animate-pulse rounded-2xl bg-muted" /></div>
         ) : rooms.length ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {rooms.map((room) => (
-              <button key={room.id} onClick={() => router.push(`/rooms/${room.id}`)} className="rounded-2xl border border-border bg-card p-4 text-left transition hover:border-primary/50 hover:bg-muted/40">
+              <button key={room.id} onClick={() => router.push(`/rooms/${room.id}`)} className="rounded-2xl border border-border bg-surface p-4 text-left transition hover:border-primary/50 hover:bg-surface-hover">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{room.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Hosted by {room.hostName}</p>
+                    <p className="mt-1 text-xs text-muted">Hosted by {room.hostName}</p>
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-500"><Users size={13} /> {room.listenerCount}</span>
                 </div>
-                <p className="mt-4 truncate text-xs text-muted-foreground">{room.currentTrack?.title || "Nothing playing yet"}</p>
-                <p className="mt-2 font-mono text-[11px] tracking-widest text-muted-foreground">{room.joinCode}</p>
+                <p className="mt-4 truncate text-xs text-muted">{room.currentTrack?.title || "Nothing playing yet"}</p>
+                <p className="mt-2 font-mono text-[11px] tracking-widest text-muted">{room.joinCode}</p>
               </button>
             ))}
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center">
-            <Radio className="mx-auto mb-3 text-muted-foreground" size={26} />
+            <Radio className="mx-auto mb-3 text-muted" size={26} />
             <p className="font-medium">No rooms yet</p>
-            <p className="mt-1 text-sm text-muted-foreground">Create one or join a friend using their code.</p>
+            <p className="mt-1 text-sm text-muted">Create one or join a friend using their code.</p>
           </div>
         )}
       </section>

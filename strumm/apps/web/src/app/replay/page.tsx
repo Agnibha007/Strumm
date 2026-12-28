@@ -14,6 +14,7 @@ import JsonLdList from "web/components/JsonLdList";
 import { Loader2, Music, Sparkles, Trophy, Compass, User, Play, Clock, Globe, Share2 } from "lucide-react";
 import ReplayShareModal from "web/components/ReplayShareModal";
 import { motion } from "framer-motion";
+import PageHeader from "web/components/PageHeader";
 
 interface ReplayData {
   totalMinutes: number;
@@ -192,7 +193,7 @@ export default function ReplayPage() {
         <button
           onClick={handleRecalculateLive}
           disabled={recalculating}
-          className="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary/10 hover:bg-primary/20 border border-primary/30 hover:border-primary/50 text-primary text-xs uppercase tracking-widest font-semibold rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed mt-2 shadow-[0_0_15px_rgba(var(--color-primary),0.05)]"
+          className="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary/10 hover:bg-primary/20 border border-primary/30 hover:border-primary/50 text-primary text-xs uppercase tracking-widest font-semibold rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
         >
           {recalculating ? (
             <>
@@ -237,19 +238,8 @@ export default function ReplayPage() {
       <JsonLdList schemas={artistSchemas} />
 
       {/* Editorial Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 min-w-0">
-        <div className="min-w-0 flex-1">
-          <span className="reform-chip">
-            Strumm Replay
-          </span>
-          <h1 className="text-4xl font-editorial text-text tracking-tight font-bold mt-1 truncate max-w-full">
-            Your Music DNA. Always On.
-          </h1>
-          <p className="text-sm text-muted mt-2 max-w-2xl line-clamp-2 overflow-hidden">
-            An evolutionary analysis of your listening habits, mood fluctuations, and acoustic preference compiled in real-time.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+      <PageHeader index="06" label="Replay" title="Your music DNA">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={() => setShowShare(true)}
             className="flex items-center justify-center gap-2 px-4 py-2 bg-surface-elevated/60 hover:bg-surface-elevated border border-border/60 hover:border-primary/40 text-text text-xs uppercase tracking-widest font-semibold rounded-lg transition-all duration-300 h-9 flex-1 sm:flex-none"
@@ -260,7 +250,7 @@ export default function ReplayPage() {
           <button
             onClick={handleRecalculateLive}
             disabled={recalculating}
-            className="flex items-center justify-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 border border-primary/30 hover:border-primary/50 text-primary text-xs uppercase tracking-widest font-semibold rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed h-9 flex-1 sm:flex-none shadow-[0_0_15px_rgba(var(--color-primary),0.05)]"
+            className="flex items-center justify-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 border border-primary/30 hover:border-primary/50 text-primary text-xs uppercase tracking-widest font-semibold rounded-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed h-9 flex-1 sm:flex-none"
           >
             {recalculating ? (
               <>
@@ -275,7 +265,7 @@ export default function ReplayPage() {
             )}
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Global Leaderboard — Top 3 Listening Minutes */}
       {globalLeaders.length > 0 && (
@@ -328,7 +318,7 @@ export default function ReplayPage() {
         {/* Personality Box */}
         <motion.div
           {...childAnimatedProps}
-          className="bg-surface/50 border border-border/80 rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden backdrop-blur-md shadow-sm hover:border-primary/30 transition min-w-0"
+          className="bg-surface/50 border border-border/80 rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden hover:border-primary/30 transition min-w-0"
         >
           <div className="space-y-4 z-10 flex-1 min-w-0">
             <span className="text-[9px] tracking-widest uppercase font-semibold text-primary block">
@@ -354,7 +344,7 @@ export default function ReplayPage() {
         {/* Listening Minutes Box */}
         <motion.div
           {...childAnimatedProps}
-          className="bg-surface/50 border border-border/80 rounded-2xl p-6 flex flex-col justify-between backdrop-blur-md shadow-sm hover:border-primary/30 transition min-w-0"
+          className="bg-surface/50 border border-border/80 rounded-2xl p-6 flex flex-col justify-between hover:border-primary/30 transition min-w-0"
         >
           <div className="space-y-4 flex-1 min-w-0">
             <span className="text-[9px] tracking-widest uppercase font-semibold text-primary block">
@@ -377,7 +367,7 @@ export default function ReplayPage() {
         {/* Discovery & Variety */}
         <motion.div
           {...childAnimatedProps}
-          className="bg-surface/50 border border-border/80 rounded-2xl p-6 flex flex-col justify-between backdrop-blur-md shadow-sm hover:border-primary/30 transition min-w-0"
+          className="bg-surface/50 border border-border/80 rounded-2xl p-6 flex flex-col justify-between hover:border-primary/30 transition min-w-0"
         >
           <div className="space-y-4 flex-1 min-w-0">
             <span className="text-[9px] tracking-widest uppercase font-semibold text-primary block">
@@ -457,7 +447,6 @@ export default function ReplayPage() {
             <motion.div
               key={song.videoId}
               variants={itemVariants}
-              whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
             >
               <button
@@ -500,7 +489,6 @@ export default function ReplayPage() {
             <motion.div
               key={artist.artist}
               variants={itemVariants}
-              whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               className="p-4 bg-surface/40 border border-border/60 rounded-xl text-center flex flex-col items-center gap-3 hover:border-primary/30 transition min-w-[140px] md:min-w-0 overflow-hidden flex-shrink-0 md:flex-shrink"
             >

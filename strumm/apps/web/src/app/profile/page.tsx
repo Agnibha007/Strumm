@@ -484,8 +484,8 @@ function ProfilePageContent() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Premium Physical Passport Card */}
-        <div className="lg:col-span-5 bg-surface border border-border/80 rounded-xl overflow-hidden shadow-2xl relative">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-primary box-glow" />
+        <div className="lg:col-span-5 bg-surface border border-border/80 rounded-xl overflow-hidden relative">
+          <div className="absolute top-0 left-0 w-full h-[3px] bg-primary" />
           
           <div className="p-6 text-center space-y-6">
             {/* Stamp Logo */}
@@ -495,7 +495,7 @@ function ProfilePageContent() {
             </div>
 
             {/* Photo Avatar */}
-            <div className="w-28 h-28 rounded-full bg-surface-elevated overflow-hidden border-2 border-border/80 mx-auto relative shadow-inner">
+            <div className="w-28 h-28 rounded-full bg-surface-elevated overflow-hidden border-2 border-border/80 mx-auto relative">
               {displayedUser.avatar ? (
                 <img src={displayedUser.avatar} alt={displayedUser.displayName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
               ) : (
@@ -803,9 +803,9 @@ function ProfilePageContent() {
                 {displayedUser.badges.map((badge: any) => (
                   <div
                     key={badge.id}
-                    className="flex items-center gap-3.5 p-3.5 bg-surface-elevated/40 border border-border/30 rounded-xl hover:border-primary/30 transition duration-300 shadow-sm"
+                    className="flex items-center gap-3.5 p-3.5 bg-surface-elevated/40 border border-border/30 rounded-xl hover:border-primary/30 transition duration-300"
                   >
-                    <div className="text-3xl p-2 bg-background border border-border/40 rounded-xl shadow-inner select-none">
+                    <div className="text-3xl p-2 bg-background border border-border/40 rounded-xl select-none">
                       {badge.icon || "🏆"}
                     </div>
                     <div className="min-w-0">

@@ -172,7 +172,7 @@ export default function LyricsPage() {
         className="relative z-10 flex-1 overflow-y-auto overflow-x-hidden py-12 scrollbar-none my-6 text-center max-w-4xl w-full space-y-6 md:space-y-8 px-4 flex flex-col justify-center"
       >
         {!currentSong ? (
-          <div className="flex flex-col items-center justify-center text-muted gap-4 max-w-sm mx-auto p-8 bg-surface/40 border border-border/50 rounded-2xl shadow-xl backdrop-blur-md">
+          <div className="flex flex-col items-center justify-center text-muted gap-4 max-w-sm mx-auto p-8 bg-surface/40 border border-border/50 rounded-2xl">
             <div className="p-4 bg-primary/10 border border-primary/20 text-primary rounded-full">
               <Music4 className="w-8 h-8 opacity-75" />
             </div>
@@ -203,7 +203,7 @@ export default function LyricsPage() {
                   ref={isActive ? activeLineRef : null}
                   className={`transition-all duration-500 py-3 leading-relaxed select-none cursor-pointer font-editorial whitespace-normal wrap-anywhere break-words w-full max-w-full ${
                     isActive 
-                      ? "text-3xl md:text-5xl text-primary font-bold text-glow scale-105" 
+                      ? "text-3xl md:text-5xl text-primary font-bold scale-105" 
                       : "text-xl md:text-3xl text-muted/30 hover:text-muted/60"
                   }`}
                 >
@@ -232,7 +232,7 @@ export default function LyricsPage() {
             
             <button 
               onClick={togglePlay}
-              className="p-3.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] rounded-full transition shadow-lg cursor-pointer transform hover:scale-105"
+              className="p-3.5 bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] rounded-full transition cursor-pointer transform"
             >
               {isPlaying ? (
                 <Pause className="w-5 h-5 fill-current" />

@@ -423,7 +423,7 @@ export default function AuthSystem() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2.5 bg-text text-background hover:bg-white font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
+                  className="w-full py-2.5 bg-primary text-[var(--text-on-primary)] hover:bg-primary-hover font-editorial text-sm font-semibold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
                 >
                   {loading ? "Entering..." : "Enter Strumm"}
                   <ArrowRight className="w-4 h-4 text-background" />

@@ -729,47 +729,47 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
     <main className="mx-auto max-w-5xl px-4 py-8 md:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <button onClick={() => void leave()} disabled={leaving} aria-busy={leaving} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground disabled:cursor-wait disabled:opacity-60">{leaving ? <Loader2 size={16} className="animate-spin" /> : <ArrowLeft size={16} />} {leaving ? "Leaving…" : isHost && deleteOnExit ? "End room & leave" : "Leave room"}</button>
-          {isHost && <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={deleteOnExit} onChange={(event) => setDeleteOnExit(event.target.checked)} /> Delete room for everyone</label>}
+          <button onClick={() => void leave()} disabled={leaving} aria-busy={leaving} className="inline-flex items-center gap-2 text-sm text-muted hover:text-foreground disabled:cursor-wait disabled:opacity-60">{leaving ? <Loader2 size={16} className="animate-spin" /> : <ArrowLeft size={16} />} {leaving ? "Leaving…" : isHost && deleteOnExit ? "End room & leave" : "Leave room"}</button>
+          {isHost && <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={deleteOnExit} onChange={(event) => setDeleteOnExit(event.target.checked)} /> Delete room for everyone</label>}
         </div>
-        <button onClick={roomMuted ? unmuteRoom : () => { setVolume(0); setRoomMuted(true); }} className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-medium hover:bg-muted">{roomMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}{roomMuted ? "Unmute to listen" : "Mute audio"}</button>
+        <button onClick={roomMuted ? unmuteRoom : () => { setVolume(0); setRoomMuted(true); }} className="inline-flex items-center gap-2 border border-border px-3 py-2 text-xs font-medium hover:bg-surface-elevated">{roomMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}{roomMuted ? "Unmute to listen" : "Mute audio"}</button>
       </div>
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary"><Headphones size={14} /> Listening room</p>
           <h1 className="text-3xl font-bold">{room.name}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Hosted by {room.hostName}{isHost ? " · You are hosting" : ""}</p>
+          <p className="mt-1 text-sm text-muted">Hosted by {room.hostName}{isHost ? " · You are hosting" : ""}</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => void copyCode()} className="rounded-xl border border-border px-4 py-2 text-sm font-mono tracking-widest">{copied ? "Copied" : room.joinCode} <Copy className="ml-2 inline" size={13} /></button>
-          {isHost && !voiceActive && <button onClick={() => void startVoice()} className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"><Mic size={14} /> Start voice</button>}
-          {voiceOffer && !voiceActive && <button onClick={() => void joinVoice()} className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"><Mic size={14} /> Join voice</button>}
+          {isHost && !voiceActive && <button onClick={() => void startVoice()} className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-background"><Mic size={14} /> Start voice</button>}
+          {voiceOffer && !voiceActive && <button onClick={() => void joinVoice()} className="inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-background"><Mic size={14} /> Join voice</button>}
           {voiceActive && <button onClick={toggleVoiceMute} className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-xs font-semibold">{voiceMuted ? <MicOff size={14} /> : <Mic size={14} />}{voiceMuted ? "Unmute mic" : "Mute mic"}</button>}
         </div>
       </header>
 
-      {roomMuted && room.currentTrack && <div className="fixed bottom-28 left-1/2 z-50 flex w-[min(92vw,28rem)] -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-card px-4 py-3 shadow-2xl"><div><p className="text-sm font-semibold">Your player is muted</p><p className="text-xs text-muted-foreground">Playback stays synchronized. Unmute to hear the room.</p></div><button onClick={unmuteRoom} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Unmute player</button></div>}
+      {roomMuted && room.currentTrack && <div className="fixed bottom-28 left-1/2 z-50 flex w-[min(92vw,28rem)] -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-surface px-4 py-3"><div><p className="text-sm font-semibold">Your player is muted</p><p className="text-xs text-muted">Playback stays synchronized. Unmute to hear the room.</p></div><button onClick={unmuteRoom} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-background">Unmute player</button></div>}
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-500">{error}</p>}
 
       <section className="mb-6 grid gap-4 md:grid-cols-[1.5fr_1fr]">
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Now playing</p>
+        <div className="rounded-2xl border border-border bg-surface p-5">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted">Now playing</p>
           {room.currentTrack ? (
             <div className="flex items-center gap-4">
               <SongArtwork song={room.currentTrack} quality={ARTWORK_QUALITY_HIGH} className="h-20 w-20 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{room.currentTrack.title}</p>
-                <p className="truncate text-sm text-muted-foreground">{room.currentTrack.artist}</p>
-                <p className="mt-2 text-xs text-muted-foreground">{isSyncingPlayback ? "Synchronizing devices…" : room.playbackState.playing ? "Playing" : "Paused"} · {room.listenerCount} listening</p>
+                <p className="truncate text-sm text-muted">{room.currentTrack.artist}</p>
+                <p className="mt-2 text-xs text-muted">{isSyncingPlayback ? "Synchronizing devices…" : room.playbackState.playing ? "Playing" : "Paused"} · {room.listenerCount} listening</p>
               </div>
-              {isHost && <button disabled={isSyncingPlayback || playbackPending} aria-busy={playbackPending || isSyncingPlayback} onClick={() => void togglePlayback()} className="rounded-full bg-primary p-3 text-primary-foreground disabled:opacity-50">{playbackPending || isSyncingPlayback ? <Loader2 size={18} className="animate-spin" /> : isPlaying ? <Pause size={18} /> : <Play size={18} />}</button>}
+              {isHost && <button disabled={isSyncingPlayback || playbackPending} aria-busy={playbackPending || isSyncingPlayback} onClick={() => void togglePlayback()} className="rounded-full bg-primary p-3 text-background disabled:opacity-50">{playbackPending || isSyncingPlayback ? <Loader2 size={18} className="animate-spin" /> : isPlaying ? <Pause size={18} /> : <Play size={18} />}</button>}
             </div>
-          ) : <p className="py-8 text-center text-sm text-muted-foreground">The host hasn’t started a track yet.</p>}
-          {!isHost && <p className="mt-4 text-xs text-muted-foreground">The host controls playback for everyone.</p>}
+          ) : <p className="py-8 text-center text-sm text-muted">The host hasn’t started a track yet.</p>}
+          {!isHost && <p className="mt-4 text-xs text-muted">The host controls playback for everyone.</p>}
         </div>
-        <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="rounded-2xl border border-border bg-surface p-5">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Listeners</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Listeners</p>
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold"><Users size={15} /> {room.listenerCount}</span>
           </div>
           <div className="space-y-3">
@@ -780,53 +780,53 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
                 {listener.id === room.hostId && <span className="text-[10px] uppercase tracking-wider text-primary">Host</span>}
               </div>
             ))}
-            {!room.listeners.length && <p className="text-sm text-muted-foreground">Connecting…</p>}
+            {!room.listeners.length && <p className="text-sm text-muted">Connecting…</p>}
           </div>
         </div>
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="rounded-2xl border border-border bg-surface p-5">
           <h2 className="mb-4 font-semibold">Add music</h2>
           <form onSubmit={search} className="flex gap-2">
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search songs or artists" className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
-            <button disabled={searching || !query.trim()} className="rounded-xl bg-primary px-3 text-primary-foreground disabled:opacity-50">{searching ? <Loader2 className="animate-spin" size={17} /> : <Search size={17} />}</button>
+            <button disabled={searching || !query.trim()} className="rounded-xl bg-primary px-3 text-background disabled:opacity-50">{searching ? <Loader2 className="animate-spin" size={17} /> : <Search size={17} />}</button>
           </form>
           <div className="mt-4 space-y-3">
             {results.map((song) => (
               <div key={song.videoId} className="flex items-center gap-3">
                 <SongArtwork song={song} quality={ARTWORK_QUALITY_LOW} className="h-10 w-10 shrink-0 rounded-lg" />
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{song.title}</p><p className="truncate text-xs text-muted-foreground">{song.artist}</p></div>
-                <button onClick={() => void addToRoomQueue(song)} disabled={addingTrackId !== null} aria-busy={addingTrackId === song.videoId} aria-label={`Add ${song.title} to queue`} className="rounded-lg border border-border p-2 hover:bg-muted disabled:opacity-50">{addingTrackId === song.videoId ? <Loader2 className="animate-spin" size={15} /> : <Plus size={15} />}</button>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{song.title}</p><p className="truncate text-xs text-muted">{song.artist}</p></div>
+                <button onClick={() => void addToRoomQueue(song)} disabled={addingTrackId !== null} aria-busy={addingTrackId === song.videoId} aria-label={`Add ${song.title} to queue`} className="rounded-lg border border-border p-2 hover:bg-surface-elevated disabled:opacity-50">{addingTrackId === song.videoId ? <Loader2 className="animate-spin" size={15} /> : <Plus size={15} />}</button>
                 {isHost && <button disabled={isSyncingPlayback || startingTrackId !== null} aria-busy={startingTrackId === song.videoId} onClick={() => void startTrack(song)} aria-label={`Play ${song.title} now`} title="Play now for everyone" className="rounded-lg border border-primary/40 bg-primary/5 p-2 text-primary hover:bg-primary/10 disabled:opacity-50">{startingTrackId === song.videoId ? <Loader2 className="animate-spin" size={15} /> : <Play size={15} />}</button>}
               </div>
             ))}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="mb-4 font-semibold">Shared queue <span className="ml-1 text-xs font-normal text-muted-foreground">{room.queue.length}</span></h2>
+        <div className="rounded-2xl border border-border bg-surface p-5">
+          <h2 className="mb-4 font-semibold">Shared queue <span className="ml-1 text-xs font-normal text-muted">{room.queue.length}</span></h2>
           <div className="space-y-3">
             {room.queue.map((song) => (
               <div key={song.videoId} className="flex items-center gap-3">
                 <SongArtwork song={song} quality={ARTWORK_QUALITY_LOW} className="h-10 w-10 shrink-0 rounded-lg" />
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{song.title}</p><p className="truncate text-xs text-muted-foreground">{song.artist}</p></div>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{song.title}</p><p className="truncate text-xs text-muted">{song.artist}</p></div>
                 {isHost && <button disabled={isSyncingPlayback || startingTrackId !== null} aria-busy={startingTrackId === song.videoId} onClick={() => void startTrack(song)} aria-label={`Play ${song.title} now`} title="Play now for everyone" className="rounded-lg border border-primary/40 bg-primary/5 p-2 text-primary hover:bg-primary/10 disabled:opacity-50">{startingTrackId === song.videoId ? <Loader2 className="animate-spin" size={15} /> : <Play size={15} />}</button>}
-                {isHost && <button onClick={() => void removeFromQueue(song)} disabled={removingTrackId !== null} aria-busy={removingTrackId === song.videoId} aria-label={`Remove ${song.title}`} className="rounded-lg border border-border p-2 text-muted-foreground hover:text-red-500 disabled:opacity-50">{removingTrackId === song.videoId ? <Loader2 className="animate-spin" size={15} /> : <Trash2 size={15} />}</button>}
+                {isHost && <button onClick={() => void removeFromQueue(song)} disabled={removingTrackId !== null} aria-busy={removingTrackId === song.videoId} aria-label={`Remove ${song.title}`} className="rounded-lg border border-border p-2 text-muted hover:text-red-500 disabled:opacity-50">{removingTrackId === song.videoId ? <Loader2 className="animate-spin" size={15} /> : <Trash2 size={15} />}</button>}
               </div>
             ))}
-            {!room.queue.length && <p className="py-8 text-center text-sm text-muted-foreground">The queue is empty. Add a song to get started.</p>}
+            {!room.queue.length && <p className="py-8 text-center text-sm text-muted">The queue is empty. Add a song to get started.</p>}
           </div>
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5">
-        <div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 font-semibold"><MessageCircle size={17} /> Room chat</h2><span className="text-xs text-muted-foreground">Live · messages are not saved</span></div>
+      <section className="rounded-2xl border border-border bg-surface p-5">
+        <div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 font-semibold"><MessageCircle size={17} /> Room chat</h2><span className="text-xs text-muted">Live · messages are not saved</span></div>
         <div className="mb-4 flex max-h-72 min-h-28 flex-col gap-3 overflow-y-auto rounded-xl bg-muted/30 p-3" aria-live="polite">
-          {!chatMessages.length && <p className="m-auto text-sm text-muted-foreground">Say hello to everyone in the room.</p>}
+          {!chatMessages.length && <p className="m-auto text-sm text-muted">Say hello to everyone in the room.</p>}
           {chatMessages.map((message) => <div key={message.id} className="max-w-[90%]"><p className="mb-0.5 text-[11px] font-semibold text-primary">{message.displayName}</p><p className="break-words rounded-xl bg-background px-3 py-2 text-sm">{message.message}</p></div>)}
         </div>
-        <form onSubmit={sendChat} className="flex gap-2"><input value={chatInput} onChange={(event) => setChatInput(event.target.value)} maxLength={500} placeholder="Message everyone…" className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" /><button disabled={!chatInput.trim()} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">Send</button></form>
+        <form onSubmit={sendChat} className="flex gap-2"><input value={chatInput} onChange={(event) => setChatInput(event.target.value)} maxLength={500} placeholder="Message everyone…" className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" /><button disabled={!chatInput.trim()} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-background disabled:opacity-50">Send</button></form>
       </section>
     </main>
   );
