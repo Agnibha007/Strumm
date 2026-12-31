@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, X, Smartphone } from "lucide-react";
+import { isNativeApp } from "web/lib/nativeApp";
 
 const PROMPT_STORAGE_KEY = "strumm-apk-prompt-shown";
 
@@ -25,6 +26,7 @@ export default function ApkDownloadPrompt() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (isNativeApp()) return;
     // Don't show if the user has dismissed before.
     if (localStorage.getItem(PROMPT_STORAGE_KEY) === "true") return;
     // Don't show in standalone mode (already installed).

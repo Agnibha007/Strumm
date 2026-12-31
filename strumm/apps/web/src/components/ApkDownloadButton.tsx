@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
+import { isNativeApp } from "web/lib/nativeApp";
 
 const APK_URL = "https://github.com/Agnibha007/Strumm/releases";
 
@@ -16,7 +17,7 @@ export default function ApkDownloadButton() {
   const [isAndroid, setIsAndroid] = useState(false);
 
   useEffect(() => {
-    setIsAndroid(/Android/i.test(navigator.userAgent));
+    setIsAndroid(/Android/i.test(navigator.userAgent) && !isNativeApp());
   }, []);
 
   if (!isAndroid) return null;

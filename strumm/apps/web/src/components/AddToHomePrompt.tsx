@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
+import { isNativeApp } from "web/lib/nativeApp";
 
 function isMobileDevice() {
   if (typeof window === "undefined") return false;
@@ -12,7 +13,7 @@ export default function AddToHomePrompt() {
   const [showPrompt, setShowPrompt] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !isMobileDevice()) return;
+    if (typeof window === "undefined" || !isMobileDevice() || isNativeApp()) return;
 
     const timer = window.setTimeout(() => {
       setShowPrompt(true);

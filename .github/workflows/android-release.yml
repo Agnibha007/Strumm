@@ -8,6 +8,11 @@ on:
       - "strumm/apps/web/**"
       - ".github/workflows/android-release.yml"
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version name (e.g. 1.1.0). Leave empty to auto-generate."
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -58,7 +63,12 @@ jobs:
         shell: bash
         run: |
           VERSION_CODE=${{ github.run_number }}
-          VERSION_NAME="1.0.${{ github.run_number }}"
+          INPUT_VERSION="${{ inputs.version_name }}"
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION_NAME="$INPUT_VERSION"
+          else
+            VERSION_NAME="1.1.${{ github.run_number }}"
+          fi
           TAG="v${VERSION_NAME}"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
