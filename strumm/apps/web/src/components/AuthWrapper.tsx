@@ -55,6 +55,10 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  // The header renders a mobile and a desktop copy of the account menu; both
+  // must count as "inside" or a tap on a menu item is treated as an outside
+  // click, unmounting the menu before the item's click event can fire.
+  const userMenuMobileRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const router = useRouter();
   const { customImage, currentTheme, setTheme } = useThemeStore();
@@ -164,7 +168,11 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!userMenuOpen) return;
     const onClick = (e: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inside =
+        (userMenuRef.current && userMenuRef.current.contains(target)) ||
+        (userMenuMobileRef.current && userMenuMobileRef.current.contains(target));
+      if (!inside) {
         setUserMenuOpen(false);
       }
     };
@@ -494,45 +502,47 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
                 ))}
               </select>
             </label>
-            <button
-              type="button"
-              onClick={() => setUserMenuOpen((prev) => !prev)}
-              aria-haspopup="menu"
-              aria-expanded={userMenuOpen}
-              aria-label="Account menu"
-              className="flex items-center gap-1.5 px-2.5 border-l border-border hover:bg-surface-hover text-text cursor-pointer"
-            >
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="" className="w-6 h-6 object-cover border border-border flex-shrink-0" />
-              ) : (
-                <span className="w-6 h-6 bg-surface border border-border flex items-center justify-center text-[10px] font-semibold uppercase flex-shrink-0">
-                  {(user.displayName || user.username || "U").slice(0, 1)}
-                </span>
-              )}
-              <ChevronDown className="w-3 h-3 text-muted flex-shrink-0" strokeWidth={1.6} />
-            </button>
-
-            {userMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-full mt-1 w-44 bg-background border border-border-strong rounded-md shadow-lg z-50"
+            <div ref={userMenuMobileRef} className="relative flex items-stretch">
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={userMenuOpen}
+                aria-label="Account menu"
+                className="flex items-center gap-1.5 px-2.5 border-l border-border hover:bg-surface-hover text-text cursor-pointer"
               >
-                <div className="border-t border-border" />
-                <button
-                  role="menuitem"
-                  type="button"
-                  onClick={() => {
-                    setUserMenuOpen(false);
-                    logout();
-                    void signOut();
-                  }}
-                  className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-xs font-medium text-primary hover:bg-primary hover:text-[var(--text-on-primary)] cursor-pointer transition"
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="" className="w-6 h-6 object-cover border border-border flex-shrink-0" />
+                ) : (
+                  <span className="w-6 h-6 bg-surface border border-border flex items-center justify-center text-[10px] font-semibold uppercase flex-shrink-0">
+                    {(user.displayName || user.username || "U").slice(0, 1)}
+                  </span>
+                )}
+                <ChevronDown className="w-3 h-3 text-muted flex-shrink-0" strokeWidth={1.6} />
+              </button>
+
+              {userMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-1 w-44 bg-background border border-border-strong rounded-md shadow-lg z-50"
                 >
-                  <LogOut className="w-4 h-4" strokeWidth={1.6} />
-                  Sign out
-                </button>
-              </div>
-            )}
+                  <div className="border-t border-border" />
+                  <button
+                    role="menuitem"
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      logout();
+                      void signOut();
+                    }}
+                    className="flex items-center gap-2 w-full text-left px-4 py-2.5 text-xs font-medium text-primary hover:bg-primary hover:text-[var(--text-on-primary)] cursor-pointer transition"
+                  >
+                    <LogOut className="w-4 h-4" strokeWidth={1.6} />
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
