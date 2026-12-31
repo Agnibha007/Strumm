@@ -8,7 +8,7 @@ import { useThemeStore } from "web/store/useThemeStore";
 import { usePathname, useRouter } from "next/navigation";
 import BrandLogo from "web/components/BrandLogo";
 import dynamic from "next/dynamic";
-import { ChevronLeft, ChevronRight, Search, ChevronDown, Loader2, Play, Plus, X, LogOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, ChevronDown, Loader2, Play, Plus, X, LogOut, Download } from "lucide-react";
 import { isPublicRoute, loginUrlFor, safeRedirectPath } from "web/lib/routes";
 import { Song, ThemeType } from "@strumm/types";
 import { useUserAvatar } from "web/lib/useUserAvatar";
@@ -462,6 +462,16 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
 
           {/* Mobile right controls */}
           <div className="relative flex sm:hidden items-stretch flex-shrink-0">
+            <a
+              href="https://github.com/Agnibha007/Strumm/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Download APK"
+              title="Download APK"
+              className="flex items-center justify-center px-2.5 border-l border-border hover:bg-surface-hover text-muted hover:text-text"
+            >
+              <Download className="w-4 h-4" strokeWidth={1.6} />
+            </a>
             <label className="flex items-center px-2 border-l border-border">
               <span className="sr-only">Theme</span>
               <select
@@ -609,6 +619,16 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
 
         {/* Desktop right controls */}
         <div className="hidden sm:flex items-stretch flex-shrink-0">
+          <a
+            href="https://github.com/Agnibha007/Strumm/releases"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Download APK"
+            title="Download APK"
+            className="flex items-center justify-center px-3 border-l border-border hover:bg-surface-hover text-muted hover:text-text transition"
+          >
+            <Download className="w-4 h-4" strokeWidth={1.6} />
+          </a>
           <label className="flex items-center px-2 sm:px-3 border-l border-border">
             <span className="sr-only">Theme</span>
             <select
