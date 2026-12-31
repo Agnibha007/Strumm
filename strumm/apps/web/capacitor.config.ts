@@ -10,6 +10,9 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
     allowNavigation: ['https://www.strumm.me'],
   },
+  // Use a standard browser UA so Google OAuth does not block the WebView.
+  overrideUserAgent:
+    'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
   plugins: {
     SplashScreen: {
       launchShowDuration: 0,
