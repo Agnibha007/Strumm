@@ -54,6 +54,7 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
   const sessionInvalidated = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const searchContainerMobileRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   // The header renders a mobile and a desktop copy of the account menu; both
   // must count as "inside" or a tap on a menu item is treated as an outside
@@ -120,7 +121,14 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!searchOpen) return;
     const onClick = (e: MouseEvent) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      // Both the desktop and mobile search bars exist in the tree (one is
+      // CSS-hidden per viewport); a tap inside EITHER must not close the
+      // dropdown on mousedown — that unmounts it before the row's click fires.
+      const inside =
+        (searchContainerRef.current && searchContainerRef.current.contains(target)) ||
+        (searchContainerMobileRef.current && searchContainerMobileRef.current.contains(target));
+      if (!inside) {
         setSearchOpen(false);
       }
     };
@@ -547,7 +555,7 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
         </div>
 
         {/* Mobile full-width search bar row */}
-        <div className="sm:hidden relative border-t border-border h-11 flex items-stretch">
+        <div ref={searchContainerMobileRef} className="sm:hidden relative border-t border-border h-11 flex items-stretch">
           <form onSubmit={handleTopSearchSubmit} aria-busy={isTopSearchLoading} className="relative flex-1 flex items-center">
             {isTopSearchLoading ? (
               <Loader2 className="w-4 h-4 text-primary animate-spin absolute left-3.5 pointer-events-none" strokeWidth={1.8} />
