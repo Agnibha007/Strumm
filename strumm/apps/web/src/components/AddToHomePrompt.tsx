@@ -40,7 +40,7 @@ export default function AddToHomePrompt() {
           </p>
           <div className="flex items-center gap-2 mt-3">
             <a
-              href="https://github.com/Agnibha007/Strumm/releases/latest"
+              href="https://github.com/Agnibha007/Strumm/releases"
               target="_blank"
               rel="noopener noreferrer"
               onClick={dismiss}
