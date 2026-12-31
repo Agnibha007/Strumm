@@ -11,10 +11,6 @@ const config: CapacitorConfig = {
     allowNavigation: [
       'www.strumm.me',
       'strumm.me',
-      'accounts.google.com',
-      '*.google.com',
-      '*.googleapis.com',
-      '*.gstatic.com',
     ],
   },
   // Use a standard browser UA so Google OAuth does not block the WebView.

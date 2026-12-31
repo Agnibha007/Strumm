@@ -1038,3 +1038,56 @@ async def reset_password(payload: PasswordResetRequest):
     except Exception as e:
         logger.error(f"Error resetting password: {type(e).__name__}: {e}")
         return {"success": False, "error": "Failed to reset password."}
+
+class NativeRedeemRequest(BaseModel):
+    code: str
+
+
+@router.post("/native-code")
+async def create_native_code(current_user: dict = Depends(get_current_user)):
+    """Create a short-lived one-time code for native app browser-login handoff."""
+    database = db.get_db()
+    code = secrets.token_urlsafe(24)
+    now = datetime.utcnow()
+    doc = {
+        "code": hashlib.sha256(code.encode("utf-8")).hexdigest(),
+        "userId": str(current_user.get("_id") or current_user.get("id")),
+        "expiresAt": now + timedelta(minutes=2),
+        "createdAt": now,
+        "used": False,
+    }
+    await database["native_auth_codes"].insert_one(doc)
+    return {"success": True, "data": {"code": code}}
+
+
+@router.post("/native-redeem")
+async def redeem_native_code(payload: NativeRedeemRequest, request: Request, response: Response):
+    """Redeem a one-time native login code and create a session."""
+    database = db.get_db()
+    code_hash = hashlib.sha256(payload.code.encode("utf-8")).hexdigest()
+    doc = await database["native_auth_codes"].find_one(
+        {"code": code_hash, "used": False, "expiresAt": {"$gt": datetime.utcnow()}},
+    )
+    if not doc:
+        return {"success": False, "error": "Invalid or expired code."}
+    await database["native_auth_codes"].update_one({"_id": doc["_id"]}, {"$set": {"used": True, "usedAt": datetime.utcnow()}})
+    user = await database[db.USERS].find_one({"_id": ObjectId(doc["userId"])})
+    if not user:
+        return {"success": False, "error": "User not found."}
+    access_token, refresh_token = await create_device_session(
+        str(user["_id"]), user.get("email"), user.get("username"), request, database
+    )
+    set_auth_cookies(response, access_token, refresh_token)
+    user["id"] = str(user["_id"])
+    if "_id" in user:
+        del user["_id"]
+    if "createdAt" in user and hasattr(user["createdAt"], "isoformat"):
+        user["createdAt"] = user["createdAt"].isoformat()
+    return {
+        "success": True,
+        "data": {
+            "user": serialize_user(user, has_object_id=True),
+            "token": access_token,
+            "refreshToken": refresh_token,
+        },
+    }

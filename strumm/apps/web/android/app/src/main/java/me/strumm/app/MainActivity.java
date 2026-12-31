@@ -1,6 +1,7 @@
 package me.strumm.app;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
@@ -12,6 +13,35 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        handleAuthDeepLink(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAuthDeepLink(intent);
+    }
+
+    private void handleAuthDeepLink(Intent intent) {
+        if (intent == null) return;
+        Uri data = intent.getData();
+        if (data == null) return;
+        if (!"me.strumm.app".equals(data.getScheme())) return;
+        if (!"auth".equals(data.getHost())) return;
+        String code = data.getQueryParameter("code");
+        String next = data.getQueryParameter("next");
+        if (code == null || code.isEmpty()) return;
+        String target = "https://www.strumm.me/auth/native-redeem?code=" + Uri.encode(code);
+        if (next != null && !next.isEmpty()) {
+            target += "&next=" + Uri.encode(next);
+        }
+        final String url = target;
+        // Clear data so we don't re-handle on recreate.
+        intent.setData(null);
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            this.bridge.getWebView().post(() -> this.bridge.getWebView().loadUrl(url));
+        }
     }
 
     @Override

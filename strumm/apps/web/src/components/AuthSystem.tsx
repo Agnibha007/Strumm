@@ -317,8 +317,12 @@ export default function AuthSystem() {
       // a third party (Google), so it must never carry an off-site destination.
       const redirect = new URLSearchParams(window.location.search).get("redirect");
       const target = safeRedirectPath(redirect);
+      const inNativeApp = typeof window !== "undefined" && !!(window as any).Capacitor?.isNativePlatform?.();
+      const callbackUrl = inNativeApp
+        ? `${window.location.origin}/auth/native-callback?next=${encodeURIComponent(target)}`
+        : target === "/" ? "/" : loginUrlFor(target);
       await signIn("google", {
-        callbackUrl: target === "/" ? "/" : loginUrlFor(target),
+        callbackUrl,
       });
     } catch (err) {
       setError("Google OAuth connection error.");
