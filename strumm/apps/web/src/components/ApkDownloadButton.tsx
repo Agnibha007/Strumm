@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 
-const APK_URL =
-  "https://github.com/Agnibha007/Strumm/releases/latest/download/strumm-release-final.apk";
+const APK_URL = "https://github.com/Agnibha007/Strumm/releases";
 
 // Always-visible download button in the home page top section, mobile only.
 // Unlike ApkDownloadPrompt this never disappears — it is the permanent way in
@@ -25,10 +24,11 @@ export default function ApkDownloadButton() {
   return (
     <a
       href={APK_URL}
-      download
+      target="_blank"
+      rel="noopener noreferrer"
       className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold transition md:hidden"
       aria-label="Download Strumm Android app"
-      title="Download the Android app for background playback"
+      title="Download the Android app"
     >
       <Download className="w-3.5 h-3.5" />
       Get the app

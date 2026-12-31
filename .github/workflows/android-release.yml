@@ -138,9 +138,11 @@ jobs:
         run: |
           TAG="${{ steps.version.outputs.tag }}"
           APK="strumm-${TAG}.apk"
+          cp "$APK" strumm-latest.apk
+          cp "$APK" strumm-release-final.apk
           NOTES="Automated Android APK build for ${TAG} (commit ${{ github.sha }})."
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber --repo "${{ github.repository }}"
+            gh release upload "$TAG" "$APK" strumm-latest.apk strumm-release-final.apk --clobber --repo "${{ github.repository }}"
           else
-            gh release create "$TAG" "$APK" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Strumm ${TAG}" --notes "$NOTES" --latest
+            gh release create "$TAG" "$APK" strumm-latest.apk strumm-release-final.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Strumm ${TAG}" --notes "$NOTES" --latest
           fi
