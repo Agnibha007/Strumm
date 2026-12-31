@@ -3,6 +3,28 @@ import { test, expect } from "@playwright/test";
 const PUBLIC_ROUTES = ["/", "/login", "/about", "/faq", "/privacy", "/terms", "/status"];
 
 test.describe("Strumm smoke tests", () => {
+  test("loads the typography stylesheet at runtime", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    await expect(
+      page.locator('link[rel="stylesheet"][href^="https://fonts.googleapis.com/css2"]'),
+    ).toHaveCount(1);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue("--font-ibm-plex-sans"),
+        ),
+      )
+      .toContain("IBM Plex Sans");
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue("--font-jetbrains-mono"),
+        ),
+      )
+      .toContain("JetBrains Mono");
+  });
+
   test("public routes render cleanly without console/page errors or overflow", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
