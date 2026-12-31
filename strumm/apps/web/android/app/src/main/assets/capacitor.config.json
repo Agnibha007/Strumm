@@ -7,7 +7,12 @@
 		"cleartext": false,
 		"androidScheme": "https",
 		"allowNavigation": [
-			"https://www.strumm.me"
+			"www.strumm.me",
+			"strumm.me",
+			"accounts.google.com",
+			"*.google.com",
+			"*.googleapis.com",
+			"*.gstatic.com"
 		]
 	},
 	"overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",

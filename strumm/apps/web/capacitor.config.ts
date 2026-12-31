@@ -8,7 +8,14 @@ const config: CapacitorConfig = {
     url: 'https://www.strumm.me',
     cleartext: false,
     androidScheme: 'https',
-    allowNavigation: ['https://www.strumm.me'],
+    allowNavigation: [
+      'www.strumm.me',
+      'strumm.me',
+      'accounts.google.com',
+      '*.google.com',
+      '*.googleapis.com',
+      '*.gstatic.com',
+    ],
   },
   // Use a standard browser UA so Google OAuth does not block the WebView.
   overrideUserAgent:
