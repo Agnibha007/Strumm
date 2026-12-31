@@ -2,6 +2,9 @@
 
 :root,
 [data-theme="Obsidian"] {
+  --font-ibm-plex-sans: "IBM Plex Sans";
+  --font-jetbrains-mono: "JetBrains Mono";
+
   /* Signal Dark (Default brutalist theme) */
   --background: #101112;
   --surface: #141516;
