@@ -27,12 +27,6 @@ export default function AddToHomePrompt() {
     setShowPrompt(false);
   };
 
-  const downloadApk = () => {
-    // Open GitHub releases page in a new tab
-    window.open("https://github.com/strumm/strumm/releases", "_blank");
-    dismiss();
-  };
-
   if (!showPrompt) return null;
 
   return (
@@ -45,13 +39,15 @@ export default function AddToHomePrompt() {
             Get the native Android app with offline playback support.
           </p>
           <div className="flex items-center gap-2 mt-3">
-            <button
-              type="button"
-              onClick={downloadApk}
+            <a
+              href="https://github.com/Agnibha007/Strumm/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={dismiss}
               className="px-3 py-2 rounded-lg bg-primary hover:bg-primary-hover text-[var(--text-on-primary)] text-xs font-semibold flex items-center gap-2"
             >
               Download APK
-            </button>
+            </a>
             <button
               type="button"
               onClick={dismiss}

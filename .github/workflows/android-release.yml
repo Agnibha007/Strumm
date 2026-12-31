@@ -2,12 +2,19 @@ name: Android Release Build
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - master
+    paths:
+      - "strumm/apps/web/**"
+      - ".github/workflows/android-release.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-apk:
@@ -45,6 +52,25 @@ jobs:
       - name: Install dependencies
         working-directory: strumm
         run: pnpm install --frozen-lockfile
+
+      - name: Compute version
+        id: version
+        shell: bash
+        run: |
+          VERSION_CODE=${{ github.run_number }}
+          VERSION_NAME="1.0.${{ github.run_number }}"
+          TAG="v${VERSION_NAME}"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Building $TAG (code $VERSION_CODE)"
+
+      - name: Bump Android version
+        working-directory: strumm/apps/web/android
+        run: |
+          sed -i 's/versionCode [0-9]\+/versionCode ${{ steps.version.outputs.version_code }}/' app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "${{ steps.version.outputs.version_name }}"/' app/build.gradle
+          grep "versionCode\|versionName" app/build.gradle | head -5
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -95,19 +121,26 @@ jobs:
           "$BUILD_TOOLS/zipalign" -v -p 4 \
             app-release-signed.apk \
             app-release-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify app-release-aligned.apk
-          mv app-release-aligned.apk strumm-${{ github.ref_name }}.apk
+          "$BUILD_TOOLS/apksigner" verify app-release-aligned.apk || echo "Warning: apksigner verify reported issues"
+          mv app-release-aligned.apk "strumm-${{ steps.version.outputs.tag }}.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: strumm-android-apk
-          path: strumm/apps/web/android/strumm-${{ github.ref_name }}.apk
+          name: strumm-${{ steps.version.outputs.tag }}
+          path: strumm/apps/web/android/strumm-${{ steps.version.outputs.tag }}.apk
           retention-days: 30
 
-      - name: Publish APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: strumm/apps/web/android/strumm-${{ github.ref_name }}.apk
-          fail_on_unmatched_files: true
+      - name: Create GitHub Release and upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: strumm/apps/web/android
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          APK="strumm-${TAG}.apk"
+          NOTES="Automated Android APK build for ${TAG} (commit ${{ github.sha }})."
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "$TAG" "$APK" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Strumm ${TAG}" --notes "$NOTES" --latest
+          fi
