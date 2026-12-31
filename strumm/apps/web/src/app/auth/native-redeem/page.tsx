@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiUrl } from "web/lib/api";
+import { safeRedirectPath } from "web/lib/routes";
 import { useAuthStore } from "web/store/useAuthStore";
 
 export default function NativeAuthRedeemPage() {
@@ -13,7 +14,8 @@ export default function NativeAuthRedeemPage() {
 
   useEffect(() => {
     const code = searchParams.get("code");
-    const next = searchParams.get("next") || "/";
+    // Never trust a redirect target handed over by the deep link.
+    const next = safeRedirectPath(searchParams.get("next"));
     if (!code) {
       setError("Missing login code.");
       return;

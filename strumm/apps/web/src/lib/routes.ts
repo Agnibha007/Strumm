@@ -43,6 +43,12 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/share/",
   "/song/",
   "/podcast/",
+  // OAuth handoff pages for the Android app: /auth/native-start (opens Google
+  // in the browser), /auth/native-callback (mints the one-time handoff code)
+  // and /auth/native-redeem (exchanges it inside the app). All three are
+  // deliberately reachable while signed out — a login wall here would send the
+  // browser straight back to /login and break the sign-in loop.
+  "/auth/",
 ] as const;
 
 /**

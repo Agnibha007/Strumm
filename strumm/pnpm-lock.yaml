@@ -23,6 +23,9 @@ importers:
       '@capacitor/android':
         specifier: ^9.2.1
         version: 9.2.1(@capacitor/core@9.2.1)
+      '@capacitor/browser':
+        specifier: ^9.0.3
+        version: 9.0.3(@capacitor/core@9.2.1)
       '@capacitor/cli':
         specifier: ^9.2.1
         version: 9.2.1
@@ -273,6 +276,11 @@ packages:
     resolution: {integrity: sha512-6U/jg0N04i8FUIYlUOOp6020K4jQm5d57Vv+cq45bdNlMtQ9EbtXBJ2Jt3N+FKMnujU85z1zvo5OReLCApoXmQ==}
     peerDependencies:
       '@capacitor/core': ^9.2.0
+
+  '@capacitor/browser@9.0.3':
+    resolution: {integrity: sha512-qc58WrfYhTaAVZB9e8EO+QkzNoIJo2XexbOnTTkr8q/cI+qGwS5sYwfwB/SdnjBqmRCUn9uthKkxFWTEeKghUg==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
 
   '@capacitor/cli@9.2.1':
     resolution: {integrity: sha512-A/8/TcO5Syp3YIwsAat1/dpyokXT15We46xcNvgSaiEQzAFdkwh/kMIRAIsn2NfKUyDYlXcG+jjyOpKBJQI5hw==}
@@ -3974,6 +3982,10 @@ snapshots:
   '@bufbuild/protobuf@2.12.1': {}
 
   '@capacitor/android@9.2.1(@capacitor/core@9.2.1)':
+    dependencies:
+      '@capacitor/core': 9.2.1
+
+  '@capacitor/browser@9.0.3(@capacitor/core@9.2.1)':
     dependencies:
       '@capacitor/core': 9.2.1
 

@@ -9,6 +9,7 @@ import { authFetch } from "web/lib/auth-client";
 import { apiUrl, cleanText, cleanUsername } from "web/lib/api";
 import { consumeSessionExpiredNotice } from "web/lib/session-expiry";
 import { loginUrlFor, safeRedirectPath } from "web/lib/routes";
+import { isNativeApp } from "web/lib/nativeApp";
 import BrandLogo from "web/components/BrandLogo";
 
 type AuthMode = "login" | "signup" | "otp";
@@ -28,6 +29,8 @@ export default function AuthSystem() {
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // True while Google sign-in is happening in the system browser (native app).
+  const [browserSignIn, setBrowserSignIn] = useState(false);
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [forgotPasswordMode, setForgotPasswordMode] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -317,12 +320,23 @@ export default function AuthSystem() {
       // a third party (Google), so it must never carry an off-site destination.
       const redirect = new URLSearchParams(window.location.search).get("redirect");
       const target = safeRedirectPath(redirect);
-      const inNativeApp = typeof window !== "undefined" && !!(window as any).Capacitor?.isNativePlatform?.();
-      const callbackUrl = inNativeApp
-        ? `${window.location.origin}/auth/native-callback?next=${encodeURIComponent(target)}`
-        : target === "/" ? "/" : loginUrlFor(target);
+
+      if (isNativeApp()) {
+        // Inside the app we never run OAuth in the WebView: NextAuth would set
+        // its state/PKCE cookies on the WebView while Google hands the callback
+        // to the browser, and the mismatch aborts the login (error=OAuthCallback).
+        // Instead the whole flow runs in the system browser — which also has the
+        // user's saved Google session — and returns via a one-time code.
+        setBrowserSignIn(true);
+        const { Browser } = await import("@capacitor/browser");
+        await Browser.open({
+          url: `${window.location.origin}/auth/native-start?next=${encodeURIComponent(target)}`,
+        });
+        return;
+      }
+
       await signIn("google", {
-        callbackUrl,
+        callbackUrl: target === "/" ? "/" : loginUrlFor(target),
       });
     } catch (err) {
       setError("Google OAuth connection error.");
@@ -447,8 +461,15 @@ export default function AuthSystem() {
                   className="w-full py-2.5 bg-surface-elevated hover:bg-surface border border-border/80 text-text text-xs rounded-lg flex items-center justify-center gap-2 cursor-pointer transition"
                 >
                   <Chrome className="w-3.5 h-3.5 text-accent" />
-                  Sign in with Google
+                  {browserSignIn ? "Opening your browser…" : "Sign in with Google"}
                 </button>
+
+                {browserSignIn && (
+                  <p className="text-[11px] text-muted text-center leading-relaxed">
+                    Finish signing in on the Google page in your browser — you’ll come
+                    straight back here when you’re done.
+                  </p>
+                )}
               </form>
             ) : (
               <div className="space-y-3">
