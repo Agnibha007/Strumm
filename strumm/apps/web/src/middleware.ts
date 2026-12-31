@@ -45,9 +45,15 @@ export function middleware(request: NextRequest) {
   }
 
   const nonce = crypto.randomUUID().replace(/-/g, "");
+  const cspHeader = buildCspHeader(nonce);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // Next.js reads the nonce from the Content-Security-Policy request header
+  // and applies it to the bootstrap inline scripts it renders during SSR.
+  if (process.env.NODE_ENV === "production") {
+    requestHeaders.set("Content-Security-Policy", cspHeader);
+  }
 
   const response = NextResponse.next({
     request: { headers: requestHeaders },
@@ -56,7 +62,7 @@ export function middleware(request: NextRequest) {
   // Dev mode relies on eval (fast-refresh source maps) and dev-only inline
   // scripts, so only enforce the strict nonce-based CSP in production.
   if (process.env.NODE_ENV === "production") {
-    response.headers.set("Content-Security-Policy", buildCspHeader(nonce));
+    response.headers.set("Content-Security-Policy", cspHeader);
   }
   return response;
 }
