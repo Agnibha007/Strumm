@@ -63,12 +63,18 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
-        // Start foreground service while still foreground-visible to keep process alive.
-        try {
-            Intent serviceIntent = new Intent(this, MediaPlaybackService.class);
-            startForegroundService(serviceIntent);
-        } catch (Exception e) {
-            // Ignore — service will be restarted when needed
+        // Only (re)assert the foreground service while a playback session is
+        // active. The service is normally already running (the web app starts
+        // it at play time via MediaPlaybackPlugin, while still foreground);
+        // starting it unconditionally here raced the OS freeze on minimize
+        // and crashed the process — ForegroundServiceDidNotStartInTimeException.
+        if (MediaPlaybackService.playbackActive) {
+            try {
+                Intent serviceIntent = new Intent(this, MediaPlaybackService.class);
+                startForegroundService(serviceIntent);
+            } catch (Exception e) {
+                // Ignore — plugin re-asserts on the next resume/play.
+            }
         }
         // Prevent WebView from pausing JS/audio when app/screen goes to background.
         try {
@@ -84,11 +90,10 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         flushPendingAuthUrl();
-        // Keep service alive only while backgrounded; stop when user returns.
-        try {
-            stopService(new Intent(this, MediaPlaybackService.class));
-        } catch (Exception e) {
-            // Ignore
-        }
+        // Do NOT stop the media service here: it is started by the web app at
+        // play time and stopped when playback ends (MediaPlaybackPlugin), so
+        // it spans foreground and background for the whole session. Stopping
+        // it on every resume forced a cold startForegroundService at the next
+        // minimize — the race that crashed the app.
     }
 }

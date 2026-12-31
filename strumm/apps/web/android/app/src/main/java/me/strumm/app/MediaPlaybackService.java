@@ -32,6 +32,16 @@ public class MediaPlaybackService extends Service {
     public static final String CHANNEL_ID = "strumm_media_playback";
     private static final int NOTIFICATION_ID = 1001;
 
+    /**
+     * True while a playback session is active (set by the Capacitor plugin
+     * when the web app starts playback, cleared on stop/destroy).
+     * MainActivity consults this so it only (re)starts the service while
+     * music is actually playing — starting it unconditionally on every
+     * pause raced the OS freeze and crashed the process with
+     * ForegroundServiceDidNotStartInTimeException.
+     */
+    public static volatile boolean playbackActive = false;
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -42,15 +52,32 @@ public class MediaPlaybackService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         Notification notification = buildNotification(this);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        } else {
-            startForeground(NOTIFICATION_ID, notification);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+        } catch (Exception e) {
+            // Some OEM builds reject the typed call; the untyped form still
+            // promotes the service in time to satisfy the start deadline.
+            try {
+                startForeground(NOTIFICATION_ID, notification);
+            } catch (Exception ignored) {
+                // Nothing else we can do — surface as inactive.
+            }
         }
+        playbackActive = true;
 
         // START_STICKY: if the OS reclaims the process mid-playback, restart the
         // service so a still-playing WebView session resumes with its notification.
         return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        playbackActive = false;
+        super.onDestroy();
     }
 
     @Override

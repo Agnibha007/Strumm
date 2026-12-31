@@ -11,6 +11,11 @@ import {
   CROSSFADE_FADE_IN_MS,
 } from "web/lib/crossfade";
 import { getCachedDirectAudioUrl, resolveDirectAudioUrl } from "web/lib/direct-audio";
+import {
+  isNativeApp,
+  startNativeMediaService,
+  stopNativeMediaService,
+} from "web/lib/native-media-playback";
 import { usePlayerStore } from "web/store/usePlayerStore";
 import { resolveNextTrackIndex } from "web/store/queue-utils";
 import {
@@ -1962,8 +1967,13 @@ export default function AudioEngine() {
   }, [isPlaying]);
 
   // Pre-resolve a direct audio URL for the current YouTube song so switching
-  // to background (lock-screen) playback is instant. This never affects
+  // to background (lock-screen) playback is instant. On web this never affects
   // foreground playback — the iframe keeps playing until the screen locks.
+  // In the native app (APK) it DOES take over in the foreground as soon as the
+  // stream resolves: the Android WebView suspends the YouTube iframe the
+  // moment the app is minimised, and a fresh play() issued in the hidden page
+  // never produces audio — but a stream that is ALREADY playing on the host
+  // <audio> element survives backgrounding untouched.
   useEffect(() => {
     const videoId = currentSong?.videoId;
     if (!videoId || currentSong?.metadata?.audioUrl) return;
@@ -1973,9 +1983,11 @@ export default function AudioEngine() {
     resolveDirectAudioUrl(videoId).then((url) => {
       if (cancelled || !url) return;
       directAudioUrlsRef.current[videoId] = url;
-      // The screen locked while extraction was in flight — take over now.
       const state = usePlayerStore.getState();
-      if (backgroundModeRef.current && state.currentSong?.videoId === videoId && state.isPlaying) {
+      if (state.currentSong?.videoId !== videoId || !state.isPlaying) return;
+      // The screen locked while extraction was in flight — take over now. In
+      // the native app, take over in the foreground too (see above).
+      if (backgroundModeRef.current || isNativeApp()) {
         activateHostAudio(videoId);
       }
     });
@@ -1983,6 +1995,19 @@ export default function AudioEngine() {
       cancelled = true;
     };
   }, [currentSong?.videoId, currentSong?.metadata?.audioUrl, activateHostAudio]);
+
+  // Native (APK) keep-alive: start the media-playback foreground service when
+  // playback begins — while the app is still in the foreground, where starting
+  // a foreground service is always allowed — and stop it when the queue empties.
+  // Starting it only at minimise time raced the OS process freeze and crashed
+  // the app (ForegroundServiceDidNotStartInTimeException).
+  useEffect(() => {
+    if (isPlaying && currentSong) {
+      void startNativeMediaService();
+    } else if (!currentSong) {
+      void stopNativeMediaService();
+    }
+  }, [isPlaying, currentSong?.videoId]);
 
   // Pre-warm direct audio URLs for the next few queue tracks so a lock-screen
   // handover is already resolved by the time a song starts (extraction via the

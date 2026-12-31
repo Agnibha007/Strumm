@@ -404,6 +404,14 @@ async def get_direct_audio(video_id: str) -> Optional[dict]:
     if isinstance(cached, dict) and cached.get("audioUrl"):
         return cached
 
+    # Piped first: instances resolve in ~1s, while yt-dlp from cloud egress
+    # IPs commonly hangs on bot-block walls (2 attempts x 15s timeouts) and
+    # would blow client timeouts before the fallback ever runs.
+    fallback = await asyncio.to_thread(_run_piped_extract, video_id)
+    if fallback:
+        cache_stream(key, fallback)
+        return fallback
+
     info = None
     ytdlp_attempted = False
     if not _ytdlp_blocked():
@@ -433,14 +441,6 @@ async def get_direct_audio(video_id: str) -> Optional[dict]:
         }
         cache_stream(key, result)
         return result
-
-    # yt-dlp is bot-blocked from this host (common on cloud egress IPs) or
-    # yielded no audio. Fall back to a Piped instance so background / lock-
-    # screen audio still works.
-    fallback = await asyncio.to_thread(_run_piped_extract, video_id)
-    if fallback:
-        cache_stream(key, fallback)
-        return fallback
 
     return None
 

@@ -37,6 +37,10 @@ public class MediaPlaybackPlugin extends Plugin {
         }
         createChannel(ctx);
         Intent serviceIntent = new Intent(ctx, me.strumm.app.MediaPlaybackService.class);
+        // Mark the session active BEFORE starting so MainActivity.onPause can
+        // tell a real playback session from an idle pause (see
+        // MediaPlaybackService.playbackActive).
+        me.strumm.app.MediaPlaybackService.playbackActive = true;
         try {
             ctx.startForegroundService(serviceIntent);
             started = true;
@@ -61,6 +65,7 @@ public class MediaPlaybackPlugin extends Plugin {
         try {
             ctx.stopService(new Intent(ctx, me.strumm.app.MediaPlaybackService.class));
             started = false;
+            me.strumm.app.MediaPlaybackService.playbackActive = false;
         } catch (Exception e) {
             call.reject("Failed to stop service: " + e.getMessage());
             return;
