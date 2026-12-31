@@ -146,3 +146,15 @@ jobs:
           else
             gh release create "$TAG" "$APK" strumm-latest.apk strumm-release-final.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Strumm ${TAG}" --notes "$NOTES" --latest
           fi
+
+      - name: Delete previous releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CURRENT_TAG="${{ steps.version.outputs.tag }}"
+          gh release list --repo "${{ github.repository }}" --limit 100 --json tagName --jq '.[].tagName' | while read -r tag; do
+            if [ "$tag" != "$CURRENT_TAG" ]; then
+              echo "Deleting old release $tag"
+              gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+            fi
+          done
