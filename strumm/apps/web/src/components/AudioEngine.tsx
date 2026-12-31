@@ -13,6 +13,7 @@ import {
 import { getCachedDirectAudioUrl, resolveDirectAudioUrl } from "web/lib/direct-audio";
 import {
   isNativeApp,
+  nativeLog,
   startNativeMediaService,
   stopNativeMediaService,
 } from "web/lib/native-media-playback";
@@ -826,10 +827,13 @@ export default function AudioEngine() {
   const activateHostAudio = useCallback((videoId: string): boolean => {
     const state = usePlayerStore.getState();
     const song = state.currentSong;
-    if (!song || song.metadata?.audioUrl || state.isListeningRoomActive) return false; // Keep one playback surface for room sync.
+    if (!song || song.metadata?.audioUrl || state.isListeningRoomActive) {
+      nativeLog("[BGDBG] activateHostAudio early-false", { hasSong: !!song, audioUrl: !!song?.metadata?.audioUrl, room: state.isListeningRoomActive }); // BGDBG-TEMP
+      return false; // Keep one playback surface for room sync.
+    }
 
     const url = getCachedDirectAudioUrl(videoId) || directAudioUrlsRef.current[videoId];
-    console.log("[BGDBG] activateHostAudio", videoId, "url=", !!url, "isPlaying=", state.isPlaying, "bgMode=", backgroundModeRef.current); // BGDBG-TEMP
+    nativeLog("[BGDBG] activateHostAudio", videoId, "url=", !!url, "isPlaying=", state.isPlaying, "bgMode=", backgroundModeRef.current); // BGDBG-TEMP
     if (!url) return false;
     if (overlapVideoIdRef.current && overlapVideoIdRef.current !== videoId) {
       // A song change landed mid-overlap: the staging element may still be
@@ -1039,7 +1043,7 @@ export default function AudioEngine() {
           // own.
           const liveState = usePlayerStore.getState();
           if (!liveState.isPlaying || liveState.roomPlaybackCommand?.videoId === videoId) return;
-          stagedEl.play().catch((e) => console.log("[BGDBG] staged play() rejected:", String(e))); // BGDBG-TEMP
+          stagedEl.play().catch((e) => nativeLog("[BGDBG] staged play() rejected:", String(e))); // BGDBG-TEMP
         } catch (e) {}
       };
       stagedEl.addEventListener("loadedmetadata", startStaged, { once: true });
@@ -1180,13 +1184,16 @@ export default function AudioEngine() {
     const startPlayback = () => {
       const liveState = usePlayerStore.getState();
       if (audio !== htmlAudioRef.current || !liveState.isPlaying || liveState.roomPlaybackCommand?.videoId === videoId) {
-        console.log("[BGDBG] startPlayback bailed", { sameEl: audio === htmlAudioRef.current, isPlaying: liveState.isPlaying }); // BGDBG-TEMP
+        nativeLog("[BGDBG] startPlayback bailed", { sameEl: audio === htmlAudioRef.current, isPlaying: liveState.isPlaying }); // BGDBG-TEMP
         return;
       }
       try {
-        audio.play().catch((e) => console.log("[BGDBG] host play() rejected:", String(e))); // BGDBG-TEMP
+        audio
+          .play()
+          .then(() => nativeLog("[BGDBG] host play() resolved")) // BGDBG-TEMP
+          .catch((e) => nativeLog("[BGDBG] host play() rejected:", String(e))); // BGDBG-TEMP
       } catch (e) {
-        console.log("[BGDBG] host play() threw:", String(e)); // BGDBG-TEMP
+        nativeLog("[BGDBG] host play() threw:", String(e)); // BGDBG-TEMP
       }
     };
 
@@ -1340,12 +1347,12 @@ export default function AudioEngine() {
     }
 
     resolveDirectAudioUrl(videoId).then((url) => {
-      console.log("[BGDBG] ensureBackground resolved", videoId, "url=", !!url, "bgMode=", backgroundModeRef.current); // BGDBG-TEMP
+      nativeLog("[BGDBG] ensureBackground resolved", videoId, "url=", !!url, "bgMode=", backgroundModeRef.current); // BGDBG-TEMP
       if (!backgroundModeRef.current) return;
       const state = usePlayerStore.getState();
       if (state.currentSong?.videoId !== videoId) return; // queue moved on
       if (!url) {
-        console.log("[BGDBG] ensureBackground: no url, switchToIframeSurface"); // BGDBG-TEMP
+        nativeLog("[BGDBG] ensureBackground: no url, switchToIframeSurface"); // BGDBG-TEMP
         // Direct audio can't be resolved on ANY source (e.g. Piped blocked and
         // the server /play route down). Do NOT strand the queue on an empty
         // surface while the stale iframe keeps the previous song airborne —
@@ -1984,16 +1991,17 @@ export default function AudioEngine() {
   // <audio> element survives backgrounding untouched.
   useEffect(() => {
     const videoId = currentSong?.videoId;
+    nativeLog("[BGDBG] preResolve effect", videoId, "audioUrl=", !!currentSong?.metadata?.audioUrl, "cached=", !!(getCachedDirectAudioUrl(videoId || "") || (videoId && directAudioUrlsRef.current[videoId]))); // BGDBG-TEMP
     if (!videoId || currentSong?.metadata?.audioUrl) return;
     if (getCachedDirectAudioUrl(videoId) || directAudioUrlsRef.current[videoId]) return;
 
     let cancelled = false;
     resolveDirectAudioUrl(videoId).then((url) => {
-      console.log("[BGDBG] preResolve resolved", videoId, "url=", !!url, "cancelled=", cancelled); // BGDBG-TEMP
+      nativeLog("[BGDBG] preResolve resolved", videoId, "url=", !!url, "cancelled=", cancelled); // BGDBG-TEMP
       if (cancelled || !url) return;
       directAudioUrlsRef.current[videoId] = url;
       const state = usePlayerStore.getState();
-      console.log("[BGDBG] preResolve state isPlaying=", state.isPlaying, "bgMode=", backgroundModeRef.current, "native=", isNativeApp()); // BGDBG-TEMP
+      nativeLog("[BGDBG] preResolve state isPlaying=", state.isPlaying, "bgMode=", backgroundModeRef.current, "native=", isNativeApp()); // BGDBG-TEMP
       if (state.currentSong?.videoId !== videoId || !state.isPlaying) return;
       // The screen locked while extraction was in flight — take over now. In
       // the native app, take over in the foreground too (see above).
@@ -2026,13 +2034,15 @@ export default function AudioEngine() {
   // sheet was open), this catches the later play press. Without it the
   // foreground stays on the iframe, which the WebView suspends on minimise.
   useEffect(() => {
+    nativeLog("[BGDBG] playStart effect fired isPlaying=", isPlaying, "native=", isNativeApp()); // BGDBG-TEMP
     if (!isPlaying || !isNativeApp()) return;
     const state = usePlayerStore.getState();
     const videoId = state.currentSong?.videoId;
     if (!videoId || state.currentSong?.metadata?.audioUrl) return;
     if (backgroundModeRef.current) return; // background handover owns it
     if (currentBackgroundVideoIdRef.current === videoId) return; // already host-served
-    activateHostAudio(videoId);
+    const ok = activateHostAudio(videoId);
+    nativeLog("[BGDBG] playStart activateHostAudio ->", ok, "videoId=", videoId); // BGDBG-TEMP
   }, [isPlaying, currentSong?.videoId, activateHostAudio]);
 
   // Pre-warm direct audio URLs for the next few queue tracks so a lock-screen
@@ -2154,7 +2164,7 @@ export default function AudioEngine() {
         backgroundModeRef.current = true;
         return;
       }
-      console.log("[BGDBG] enterBackground", videoId, "cached=", !!(getCachedDirectAudioUrl(videoId) || directAudioUrlsRef.current[videoId]), "isPlaying=", state.isPlaying); // BGDBG-TEMP
+      nativeLog("[BGDBG] enterBackground", videoId, "cached=", !!(getCachedDirectAudioUrl(videoId) || directAudioUrlsRef.current[videoId]), "isPlaying=", state.isPlaying); // BGDBG-TEMP
       // Snapshot position + wall-clock so leaveBackground() can detect whether
       // the track finished while the page was hidden (timers are throttled and
       // the <audio> element may be suspended, so normal advance paths fail).

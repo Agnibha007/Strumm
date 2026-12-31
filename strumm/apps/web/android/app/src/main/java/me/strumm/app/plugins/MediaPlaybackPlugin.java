@@ -4,6 +4,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -23,6 +24,15 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class MediaPlaybackPlugin extends Plugin {
 
     private boolean started = false;
+
+    /** TEMP debug channel: JS breadcrumbs → logcat (release builds gate the
+     *  Capacitor console Logger). Remove after background-playback diagnosis. */
+    @PluginMethod
+    public void debugLog(PluginCall call) {
+        String message = call.getString("message");
+        Log.i("BGDBG", message != null ? message : "(null)");
+        call.resolve();
+    }
 
     @PluginMethod
     public void start(PluginCall call) {

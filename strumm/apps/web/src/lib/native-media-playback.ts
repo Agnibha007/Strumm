@@ -3,6 +3,31 @@ import { registerPlugin } from "@capacitor/core";
 interface MediaPlaybackPlugin {
   start(): Promise<void>;
   stop(): Promise<void>;
+  debugLog(options: { message: string }): Promise<void>;
+}
+
+/**
+ * TEMP: send a breadcrumb to logcat (tag BGDBG) via the native plugin.
+ * Capacitor's console Logger is gated off in release builds, so plain
+ * console.log never reaches `adb logcat`. Remove after diagnosis.
+ */
+export function nativeLog(...args: unknown[]): void {
+  if (!isNativeApp()) return;
+  const message = args
+    .map((a) => {
+      if (typeof a === "string") return a;
+      try {
+        return JSON.stringify(a) ?? String(a);
+      } catch {
+        return String(a);
+      }
+    })
+    .join(" ");
+  try {
+    void getPlugin()?.debugLog({ message });
+  } catch {
+    // Ignore.
+  }
 }
 
 // Native (APK) foreground-service bridge. On web the plugin proxy rejects on
@@ -38,13 +63,13 @@ export function isNativeApp(): boolean {
  * ForegroundServiceDidNotStartInTimeException).
  */
 export async function startNativeMediaService(): Promise<void> {
-  console.log("[BGDBG] startNativeMediaService isNative=", isNativeApp()); // BGDBG-TEMP
+  nativeLog("[BGDBG] startNativeMediaService isNative=", isNativeApp()); // BGDBG-TEMP
   if (!isNativeApp()) return;
   try {
     await getPlugin()?.start();
-    console.log("[BGDBG] native service start OK"); // BGDBG-TEMP
+    nativeLog("[BGDBG] native service start OK"); // BGDBG-TEMP
   } catch (e) {
-    console.log("[BGDBG] native service start FAILED:", String(e)); // BGDBG-TEMP
+    nativeLog("[BGDBG] native service start FAILED:", String(e)); // BGDBG-TEMP
     // Ignore — playback continues without the keep-alive service.
   }
 }
