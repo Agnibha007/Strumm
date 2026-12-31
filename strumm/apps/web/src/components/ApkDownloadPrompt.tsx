@@ -5,10 +5,8 @@ import { Download, X, Smartphone } from "lucide-react";
 
 const PROMPT_STORAGE_KEY = "strumm-apk-prompt-shown";
 
-// URL of the released APK (GitHub Releases or B2).
-// Will be updated after upload. For now use the raw GitHub URL pattern.
-const APK_URL =
-  "https://github.com/Agnibha007/Strumm/releases/latest/download/strumm-release-final.apk";
+// APK download page.
+const APK_URL = "https://github.com/Agnibha007/Strumm/releases";
 
 function isMobileDevice() {
   if (typeof window === "undefined") return false;
