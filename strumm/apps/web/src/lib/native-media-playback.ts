@@ -38,10 +38,13 @@ export function isNativeApp(): boolean {
  * ForegroundServiceDidNotStartInTimeException).
  */
 export async function startNativeMediaService(): Promise<void> {
+  console.log("[BGDBG] startNativeMediaService isNative=", isNativeApp()); // BGDBG-TEMP
   if (!isNativeApp()) return;
   try {
     await getPlugin()?.start();
-  } catch {
+    console.log("[BGDBG] native service start OK"); // BGDBG-TEMP
+  } catch (e) {
+    console.log("[BGDBG] native service start FAILED:", String(e)); // BGDBG-TEMP
     // Ignore — playback continues without the keep-alive service.
   }
 }

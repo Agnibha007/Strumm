@@ -407,7 +407,14 @@ async def get_direct_audio(video_id: str) -> Optional[dict]:
     # Piped first: instances resolve in ~1s, while yt-dlp from cloud egress
     # IPs commonly hangs on bot-block walls (2 attempts x 15s timeouts) and
     # would blow client timeouts before the fallback ever runs.
-    fallback = await asyncio.to_thread(_run_piped_extract, video_id)
+    try:
+        fallback = await asyncio.wait_for(
+            asyncio.to_thread(_run_piped_extract, video_id), timeout=12
+        )
+    except (asyncio.TimeoutError, TimeoutError):
+        # Instance rotation can otherwise churn for 30s+ on tracks every
+        # instance rejects — bound it so clients fail fast to the iframe.
+        fallback = None
     if fallback:
         cache_stream(key, fallback)
         return fallback
