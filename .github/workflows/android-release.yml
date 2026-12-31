@@ -2,11 +2,8 @@ name: Android Release Build
 
 on:
   push:
-    branches:
-      - master
-    paths:
-      - "strumm/apps/web/**"
-      - ".github/workflows/android-release.yml"
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:
@@ -57,9 +54,14 @@ jobs:
         id: version
         shell: bash
         run: |
-          VERSION_CODE=${{ github.run_number }}
-          VERSION_NAME="1.0.${{ github.run_number }}"
-          TAG="v${VERSION_NAME}"
+          VERSION_CODE="${GITHUB_RUN_NUMBER}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            TAG="$GITHUB_REF_NAME"
+            VERSION_NAME="${TAG#v}"
+          else
+            VERSION_NAME="1.0.${VERSION_CODE}"
+            TAG="v${VERSION_NAME}"
+          fi
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
