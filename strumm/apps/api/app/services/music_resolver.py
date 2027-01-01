@@ -102,6 +102,51 @@ async def resolve_playback_for_canonical(
         except Exception as e:
             logger.warning("Fallback candidate search failed for %r: %s", query, e)
 
+    # Last-resort candidate source: YTMusic search (playback candidate only, not canonical metadata).
+    if not candidates:
+        try:
+            from app.services.ytmusic import search as ytmusic_search
+            raw = await asyncio.to_thread(ytmusic_search, query, "songs", limit)
+            mapped = []
+            for item in (raw or []):
+                if not isinstance(item, dict):
+                    continue
+                vid = str(item.get("videoId") or "").strip()
+                if not vid:
+                    continue
+                artists = item.get("artists") or []
+                artist_name = ""
+                if isinstance(artists, list) and artists:
+                    a0 = artists[0]
+                    artist_name = str((a0.get("name") if isinstance(a0, dict) else a0) or "").strip()
+                dur = item.get("duration_seconds")
+                if dur is None:
+                    # ytmusic sometimes gives "3:45"
+                    d = str(item.get("duration") or "")
+                    if ":" in d:
+                        parts = d.split(":")
+                        try:
+                            dur = int(parts[0]) * 60 + int(parts[1]) if len(parts) == 2 else int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2])
+                        except Exception:
+                            dur = 0
+                    else:
+                        dur = 0
+                thumbs = item.get("thumbnails") or []
+                thumb = thumbs[-1].get("url") if thumbs and isinstance(thumbs[-1], dict) else ""
+                mapped.append({
+                    "videoId": vid,
+                    "title": str(item.get("title") or "").strip(),
+                    "uploaderName": artist_name,
+                    "channelTitle": artist_name,
+                    "duration_seconds": int(dur or 0),
+                    "thumbnails": [{"url": thumb}] if thumb else [],
+                })
+            if mapped:
+                candidates = mapped
+                playback_source = "ytmusic_search"
+        except Exception as e:
+            logger.warning("YTMusic fallback candidate search failed for %r: %s", query, e)
+
     best = select_best_candidate(canonical, candidates)
     if not best:
         # Do not silently attach unreliable videoId.

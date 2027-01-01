@@ -309,16 +309,31 @@ class SSLResilientAdapter(HTTPAdapter):
         kwargs.setdefault("ssl_context", self._ssl_ctx_verified)
         return super().proxy_manager_for(*args, **kwargs)
 
+    def _set_pool_ssl_context(self, ctx: ssl.SSLContext) -> None:
+        pm = getattr(self, "poolmanager", None)
+        if pm is not None and hasattr(pm, "connection_pool_kw"):
+            pm.connection_pool_kw["ssl_context"] = ctx
+        # Proxy managers (if any) are cached on the adapter; update best-effort.
+        proxy_pms = getattr(self, "proxy_manager", None)
+        if isinstance(proxy_pms, dict):
+            for p in proxy_pms.values():
+                if hasattr(p, "connection_pool_kw"):
+                    p.connection_pool_kw["ssl_context"] = ctx
+
     def send(self, request: requests.PreparedRequest, **kwargs) -> requests.Response:
         kwargs.setdefault("timeout", (CONNECT_TIMEOUT, READ_TIMEOUT))
         # Try with SSL verification first
+        self._set_pool_ssl_context(self._ssl_ctx_verified)
         kwargs["verify"] = True
         try:
             return super().send(request, **kwargs)
-        except (requests.exceptions.SSLError, requests.exceptions.ConnectionError) as exc:
+        except (requests.exceptions.SSLError, requests.exceptions.ConnectionError, ValueError) as exc:
             err_str = str(exc).lower()
-            if any(kw in err_str for kw in ["eof", "ssleof", "ssl", "handshake", "certificate"]):
-                logger.debug("SSL verification failed, retrying without verification")
+            if isinstance(exc, ValueError) and "verify_mode" not in err_str and "check_hostname" not in err_str:
+                raise
+            if any(kw in err_str for kw in ["eof", "ssleof", "ssl", "handshake", "certificate", "verify_mode", "check_hostname"]):
+                logger.debug("SSL verification failed, retrying without verification: %s", exc)
+                self._set_pool_ssl_context(self._ssl_ctx_unverified)
                 kwargs["verify"] = False
                 return super().send(request, **kwargs)
             raise
