@@ -238,9 +238,9 @@ describe("metadata-assisted extraction", () => {
 describe("idempotence", () => {
   it("splitting twice yields the same result as splitting once", () => {
     const once = run("Arijit Singh, Pritam - Ae Dil Hai Mushkil");
-    // A second pass on the already-split title is a no-op: carrying the split
-    // artist forward keeps both fields stable.
-    const twice = run(once.title, once.artist);
+    // A second pass on the already-split title is a no-op: carrying the
+    // resolved artist forward (as known metadata) keeps both fields stable.
+    const twice = run(once.title, "YouTube", { knownArtist: once.artist });
     expect(twice.title).toBe("Ae Dil Hai Mushkil");
     expect(twice.artist).toBe("Arijit Singh, Pritam");
   });

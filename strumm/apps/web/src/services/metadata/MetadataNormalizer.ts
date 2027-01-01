@@ -576,7 +576,13 @@ export function normalizeSong(
   //    of the title; otherwise both deductions proceed as before.
   const prefix = extractArtistPrefix(cleanedTitle || rawTitle, rawChannel, knownArtist);
   const displayTitle = prefix ? prefix.restTitle : cleanedTitle || rawTitle;
-  const baseArtist = prefix ? prefix.artist : inferArtist(displayTitle, rawChannel);
+  // Prefer structured/known artist metadata when available (trusted source).
+  // Never let a random uploader/channel override an explicit title prefix.
+  const inferred = inferArtist(displayTitle, rawChannel);
+  const trustedKnown = knownArtist?.trim() ? normalizeArtist(knownArtist.trim()) : "";
+  const baseArtist = prefix
+    ? (trustedKnown || prefix.artist)
+    : (trustedKnown || inferred);
 
   // 3. Apply artist-specific normalisation (strip Topic/VEVO/Official suffixes)
   // When canonical artist identification fails, use an explicit unresolved
