@@ -104,12 +104,27 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         flushPendingAuthUrl();
+        maybeRequestNotificationPermission();
         maybeRequestBatteryOptimizationExemption();
         // Do NOT stop the media service here: it is started by the web app at
         // play time and stopped when playback ends (MediaPlaybackPlugin), so
         // it spans foreground and background for the whole session. Stopping
         // it on every resume forced a cold startForegroundService at the next
         // minimize — the race that crashed the app.
+    }
+
+    private void maybeRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) return; // Android 13+
+        try {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+            SharedPreferences prefs = getSharedPreferences("strumm_bg_playback", Context.MODE_PRIVATE);
+            if (prefs.getBoolean("notif_perm_prompted", false)) return;
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1001);
+            prefs.edit().putBoolean("notif_perm_prompted", true).apply();
+        } catch (Exception ignored) {
+            // Best effort.
+        }
     }
 
     private void maybeRequestBatteryOptimizationExemption() {
