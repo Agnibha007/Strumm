@@ -385,6 +385,7 @@ class YTMusicManager:
         self._last_reachability_check: float = 0.0
         self._reachability_cached: Optional[bool] = None
         self._reachability_probed: bool = False
+        self._reachability_cache_ttl: float = REACHABILITY_CACHE_TTL
         self._metrics = YTMusicMetrics()
 
         if _proxy_is_enabled():
@@ -641,9 +642,10 @@ class YTMusicManager:
         """
         now = time.monotonic()
         with self._lock:
+            ttl = getattr(self, "_reachability_cache_ttl", REACHABILITY_CACHE_TTL)
             if (
                 self._last_reachability_check > 0
-                and now - self._last_reachability_check < REACHABILITY_CACHE_TTL
+                and now - self._last_reachability_check < ttl
                 and self._reachability_cached is not None
             ):
                 return self._reachability_cached
@@ -672,8 +674,14 @@ class YTMusicManager:
             else:
                 reachable = True
 
+        # Cache failures briefly (transient HF network timeouts are common),
+        # but cache successes longer.
+        cache_ttl = REACHABILITY_CACHE_TTL if reachable else min(20.0, REACHABILITY_CACHE_TTL)
         with self._lock:
             self._last_reachability_check = now
+            # Store expiry by adjusting last check? Simpler: keep timestamp and
+            # use dynamic TTL via _reachability_cache_ttl.
+            self._reachability_cache_ttl = cache_ttl
             self._reachability_cached = reachable
             self._reachability_probed = True
             if not reachable:
@@ -683,7 +691,7 @@ class YTMusicManager:
             egress = "via residential proxy" if _proxy_is_enabled() else "directly"
             logger.warning(
                 f"music.youtube.com REACHABILITY: FAIL {egress} — cached for "
-                f"{REACHABILITY_CACHE_TTL:.0f}s. Reason: {failure_reason}"
+                f"{cache_ttl:.0f}s. Reason: {failure_reason}"
             )
         else:
             logger.info(
