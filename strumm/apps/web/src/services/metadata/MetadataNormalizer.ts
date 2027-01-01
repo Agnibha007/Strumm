@@ -518,9 +518,29 @@ export function inferArtist(title: string, channelTitle: string): string {
     return prefix.artist;
   }
 
-  // Channel/uploader identity (Topic/VEVO/Official/raw channel) must NOT
-  // become canonical artist metadata. It may only be used as a weak signal
-  // during matching/validation, not as song identity.
+  // --- Priority 2: Topic channels (trusted artist identity signal) ---
+  const topicMatch = channelTitle.match(TOPIC_CHANNEL_PATTERN);
+  if (topicMatch) {
+    return topicMatch[1].trim();
+  }
+
+  // --- Priority 3: VEVO channels (trusted artist identity signal) ---
+  const vevoMatch = channelTitle.match(VEVO_CHANNEL_PATTERN);
+  if (vevoMatch) {
+    return vevoMatch[1].trim().replace(/([a-z])([A-Z])/g, "$1 $2");
+  }
+
+  // --- Priority 4: Official Artist Channels (trusted artist identity signal) ---
+  for (const pattern of OFFICIAL_CHANNEL_PATTERNS) {
+    const match = channelTitle.match(pattern);
+    if (match) {
+      return match[1].trim();
+    }
+  }
+
+  // --- No unconditional raw uploader/channel fallback. ---
+  // A random YouTube uploader/channel name must never become the canonical
+  // artist merely because no better metadata was found.
   return "";
 }
 

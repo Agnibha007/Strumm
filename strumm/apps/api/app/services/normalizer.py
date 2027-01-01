@@ -800,8 +800,8 @@ def extract_artist_prefix(
 
 def _infer_artist(channel: str) -> str:
     """
-    Infer an artist from a generic channel name (Topic / Official or plain).
-    Mirror of the frontend ``ArtistNormalizer.inferArtist`` fallback.
+    Infer an artist only from trusted channel-name patterns (Topic/VEVO/Official).
+    Never return a raw uploader/channel name as canonical artist identity.
     """
     if not channel:
         return ""
@@ -816,7 +816,8 @@ def _infer_artist(channel: str) -> str:
         mm = pattern.match(channel)
         if mm:
             return mm.group(1).strip()
-    return channel.strip()
+    # No unconditional raw uploader/channel fallback.
+    return ""
 
 
 def _structured_artist(item: dict) -> str:
@@ -902,14 +903,13 @@ def normalize_song_display(item: dict) -> dict:
         base_artist = prefix[0] if known_is_uploader else (known or prefix[0])
     else:
         display_title = cleaned
-        # Do not invent a canonical artist from a YouTube uploader/channel.
-        # Keep an explicit existing artist only when it was not derived from
-        # the uploader name; otherwise leave unresolved.
+        # Use only trusted channel patterns (Topic/VEVO/Official), never raw uploader.
+        inferred = _infer_artist(channel)
         existing_is_uploader = bool(
             existing and channel and canonical_artist(existing) == canonical_artist(channel)
         )
         fallback = "" if existing_is_uploader else (normalize_artist(existing) if existing else "")
-        base_artist = known or fallback
+        base_artist = known or inferred or fallback
 
     display_artist = normalize_artist(base_artist or "Unknown Artist")
 

@@ -61,14 +61,14 @@ describe("finalizeCandidate (choke point)", () => {
     });
   });
 
-  it("removes official-video clutter and does not use uploader as canonical artist", () => {
+  it("removes official-video clutter and uses trusted VEVO pattern (not raw uploader fallback)", () => {
     const final = finalizeCandidate(
       "Young, Wild and Free (Official Music Video)",
       "SnoopDoggVEVO",
       "SnoopDoggVEVO",
     );
     expect(final.title).toBe("Young, Wild and Free");
-    expect(final.artist).toBe("Unknown Artist");
+    expect(final.artist).toBe("Snoop Dogg");
     expect(final.canonicalTitle).toBe("young wild and free");
   });
 
@@ -459,7 +459,7 @@ describe("browser-side metadata & related (Piped /streams)", () => {
     });
   });
 
-  it("resolveMetadataOnBrowser normalizes raw Piped metadata without uploader-as-artist", async () => {
+  it("resolveMetadataOnBrowser normalizes raw Piped metadata with trusted VEVO pattern", async () => {
     vi.mocked(fetchPipedStreams).mockResolvedValue({
       title: "Young, Wild and Free (Official Music Video)",
       uploader: "SnoopDoggVEVO",
@@ -468,7 +468,7 @@ describe("browser-side metadata & related (Piped /streams)", () => {
     });
     const meta = await resolveMetadataOnBrowser("abc12345678");
     expect(meta!.title).toBe("Young, Wild and Free");
-    expect(meta!.artist).toBe("Unknown Artist");
+    expect(meta!.artist).toBe("Snoop Dogg");
   });
 
   it("resolveMetadataOnBrowser returns null for invalid id / missing data", async () => {
@@ -507,10 +507,9 @@ describe("browser-side metadata & related (Piped /streams)", () => {
     });
     const songs = await resolveRelatedOnBrowser("abc12345678");
     expect(songs).toHaveLength(2);
-    // Title is cleaned; artist is NOT fabricated from uploader/channel.
-    // "KK - Aankhon Mein Teri" can be split from the title itself (explicit prefix),
-    // but uploader name alone must never become the artist.
-    expect(songs[0]).toMatchObject({ videoId: "abc11112222", title: "Young, Wild and Free", artist: "Unknown Artist" });
+    // Title is cleaned; trusted VEVO/Topic patterns may identify artist.
+    // Raw uploader names must not become canonical artist.
+    expect(songs[0]).toMatchObject({ videoId: "abc11112222", title: "Young, Wild and Free", artist: "Snoop Dogg" });
     expect(songs[1]).toMatchObject({ videoId: "abc33334444", title: "Aankhon Mein Teri", artist: "KK" });
     // Consistent with what search (normalizeSong) would produce for the same raw fields.
     const search = normalizeSong("abc11112222", "Young, Wild and Free (Official Music Video)", "SnoopDoggVEVO", "", 190);
