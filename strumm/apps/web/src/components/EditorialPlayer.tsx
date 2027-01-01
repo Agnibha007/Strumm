@@ -727,10 +727,30 @@ export default function EditorialPlayer() {
                   <button
                     type="button"
                     onClick={() => {
+                      usePlayerStore.getState().stopRadio();
                       if (currentSong) {
-                        usePlayerStore.setState({ queue: [currentSong], currentIndex: 0 });
+                        usePlayerStore.setState({
+                          queue: [currentSong],
+                          currentIndex: 0,
+                          isRadio: false,
+                          isRadioLoading: false,
+                          radioSeed: null,
+                          radioSession: null,
+                          radioHistory: [],
+                          pendingNextIndex: null,
+                        });
                       } else {
-                        usePlayerStore.setState({ queue: [], currentIndex: -1, isPlaying: false });
+                        usePlayerStore.setState({
+                          queue: [],
+                          currentIndex: -1,
+                          isPlaying: false,
+                          isRadio: false,
+                          isRadioLoading: false,
+                          radioSeed: null,
+                          radioSession: null,
+                          radioHistory: [],
+                          pendingNextIndex: null,
+                        });
                       }
                     }}
                     className="text-xs font-medium text-muted hover:text-primary transition cursor-pointer"

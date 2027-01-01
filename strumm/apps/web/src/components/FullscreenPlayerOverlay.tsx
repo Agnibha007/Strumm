@@ -776,10 +776,30 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                   {queue.length > 0 && (
                     <button
                       onClick={() => {
+                        usePlayerStore.getState().stopRadio();
                         if (currentSong) {
-                          usePlayerStore.setState({ queue: [currentSong], currentIndex: 0 });
+                          usePlayerStore.setState({
+                            queue: [currentSong],
+                            currentIndex: 0,
+                            isRadio: false,
+                            isRadioLoading: false,
+                            radioSeed: null,
+                            radioSession: null,
+                            radioHistory: [],
+                            pendingNextIndex: null,
+                          });
                         } else {
-                          usePlayerStore.setState({ queue: [], currentIndex: -1, isPlaying: false });
+                          usePlayerStore.setState({
+                            queue: [],
+                            currentIndex: -1,
+                            isPlaying: false,
+                            isRadio: false,
+                            isRadioLoading: false,
+                            radioSeed: null,
+                            radioSession: null,
+                            radioHistory: [],
+                            pendingNextIndex: null,
+                          });
                         }
                       }}
                       className="text-xs font-semibold text-red-400 hover:text-red-300 transition cursor-pointer"
