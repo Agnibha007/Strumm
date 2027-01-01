@@ -299,14 +299,15 @@ export const invidiousProvider: SearchProvider = {
           const videoId = String(it?.videoId || "").trim();
           const title = String(it?.title || "").trim();
           if (videoId && title) {
+            const fallbackChannel = String(it?.playback?.channelTitle || "").trim();
             results.songs.push({
               videoId,
               title,
-              artist: String(it?.artist || "").trim() || "Unknown Artist",
+              artist: String(it?.artist || "").trim() || fallbackChannel || "Unknown Artist",
               thumbnail: String(it?.thumbnail || it?.artwork || "").trim(),
               duration: Number(it?.duration || 0) || 0,
               rawTitle: title,
-              rawChannel: String(it?.playback?.channelTitle || ""),
+              rawChannel: fallbackChannel,
             });
           }
         }

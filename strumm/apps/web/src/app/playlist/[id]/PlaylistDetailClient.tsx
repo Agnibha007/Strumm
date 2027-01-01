@@ -584,7 +584,7 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
                                const isInQueue = queue.some((item) => item.videoId === song.videoId);
                                return (
                                  <button
-                                   onClick={() => !isInQueue && addToQueue(song)}
+                                   onClick={(e) => !isInQueue && addToQueue(song, (e.currentTarget as HTMLElement).getBoundingClientRect())}
                                    className={`p-1.5 rounded transition ${isInQueue ? "text-muted/40 cursor-default" : "hover:bg-surface-elevated text-muted hover:text-text cursor-pointer"}`}
                                    title={isInQueue ? "Added to queue" : "Add to queue"}
                                  >
@@ -658,7 +658,7 @@ export default function PlaylistDetailClient({ params }: PlaylistDetailPageProps
                           const isInQueue = queue.some((item) => item.videoId === song.videoId);
                           return (
                             <button
-                              onClick={() => !isInQueue && addToQueue(song)}
+                              onClick={(e) => !isInQueue && addToQueue(song, (e.currentTarget as HTMLElement).getBoundingClientRect())}
                               className={`p-1.5 rounded-lg transition active:scale-95 ${isInQueue ? "text-muted/40 cursor-default" : "hover:bg-surface-elevated text-muted hover:text-text cursor-pointer"}`}
                               title={isInQueue ? "Added to queue" : "Add to queue"}
                             >

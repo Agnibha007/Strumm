@@ -454,7 +454,7 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
                         </button>
                         <button
                           type="button"
-                          onClick={() => addToQueue(song)}
+                          onClick={(e) => addToQueue(song, (e.currentTarget as HTMLElement).getBoundingClientRect())}
                           title="Add to queue"
                           aria-label={`Add ${song.title} to queue`}
                           className="p-1.5 text-muted hover:text-text hover:bg-surface cursor-pointer"
@@ -628,7 +628,7 @@ export default function AuthWrapper({ children }: { children: React.ReactNode })
                       </button>
                       <button
                         type="button"
-                        onClick={() => addToQueue(song)}
+                        onClick={(e) => addToQueue(song, (e.currentTarget as HTMLElement).getBoundingClientRect())}
                         aria-label={`Add ${song.title} to queue`}
                         className="p-2 text-muted hover:text-text"
                       >

@@ -585,13 +585,15 @@ export function normalizeSong(
     : (trustedKnown || inferred);
 
   // 3. Apply artist-specific normalisation (strip Topic/VEVO/Official suffixes)
-  // When canonical artist identification fails, use an explicit unresolved
-  // state rather than inventing one from the uploader/channel.
-  const displayArtist = baseArtist ? normalizeArtist(baseArtist) : "Unknown Artist";
+  // When canonical artist identification fails, fall back to uploader/channel
+  // name for display only (do NOT treat it as canonical artist identity).
+  const displayArtist = baseArtist
+    ? normalizeArtist(baseArtist)
+    : (rawChannel.trim() || "Unknown Artist");
 
   // 4. Build canonical forms (using ArtistNormalizer for artist-specific stripping)
   const canonicalTitleResult = canonicalString(displayTitle);
-  const canonicalArtistResult = canonicalArtistStr(displayArtist);
+  const canonicalArtistResult = baseArtist ? canonicalArtistStr(displayArtist) : "";
 
   return {
     videoId,

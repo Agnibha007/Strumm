@@ -186,8 +186,8 @@ export default function DiscoverySection({ token }: { token: string | null }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      addToQueue(song);
+                    onClick={(e) => {
+                      addToQueue(song, (e.currentTarget as HTMLElement).getBoundingClientRect());
                       notify(`Added "${title}" to queue`, "success", 2200);
                     }}
                     className="p-2 transition flex-shrink-0 cursor-pointer text-muted hover:text-text opacity-0 group-hover:opacity-100 focus:opacity-100"

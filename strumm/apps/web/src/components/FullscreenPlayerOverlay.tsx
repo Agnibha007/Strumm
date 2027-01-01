@@ -90,6 +90,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
   const router = useRouter();
 
   const [showQueue, setShowQueue] = useState(false);
+  const queueAddEvent = usePlayerStore((s) => s.queueAddEvent);
   const [showSleepTimer, setShowSleepTimer] = useState(false);
   const [lyrics, setLyrics] = useState<LyricLine[] | null>(null);
   const [plainLyrics, setPlainLyrics] = useState<string | null>(null);
@@ -107,6 +108,10 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
   const isFirstScrollRef = useRef(true);
 
   // ---- Effects (also moved before the early return) ----
+  useEffect(() => {
+    if (queueAddEvent) setShowQueue(true);
+  }, [queueAddEvent]);
+
 
   // Restore lyrics preference from localStorage
   useEffect(() => {
@@ -346,7 +351,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.16, ease: "linear" }}
-        className={`fixed inset-0 z-50 bg-background flex flex-col p-4 md:p-6 lg:p-8 text-text overflow-x-hidden select-none ${effectiveShowLyrics ? "overflow-y-hidden" : "overflow-y-auto"}`}
+        className="fixed inset-0 z-50 bg-background flex flex-col p-3 md:p-5 lg:p-6 text-text overflow-hidden select-none"
       >
       {/* Header bar */}        <div className="flex justify-between items-start md:items-center z-20 flex-shrink-0 border-b border-border/20 pb-3 md:pb-4 gap-2 max-w-7xl w-full mx-auto">
         <button 
@@ -440,39 +445,39 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
       </div>
 
       {/* Audio/Lyrics Mode View */}
-        <div className={`w-full flex-1 mt-3 md:mt-6 min-h-0 z-10 max-w-7xl mx-auto transition-all duration-500 ${
+        <div className={`w-full flex-1 mt-2 md:mt-4 min-h-0 z-10 max-w-7xl mx-auto transition-all duration-500 ${
           effectiveShowLyrics 
-            ? "flex flex-col lg:grid lg:grid-cols-2 gap-3 lg:gap-8 xl:gap-16 h-full min-h-0" 
-            : "flex flex-col items-center justify-center max-w-2xl"
+            ? "flex flex-col lg:grid lg:grid-cols-2 gap-3 lg:gap-8 xl:gap-12 h-full min-h-0 overflow-hidden" 
+            : "flex flex-col items-center justify-center max-w-2xl h-full min-h-0 overflow-hidden"
         }`}>
           
           {/* Left Side: Song Details & Controls */}
           <div className={`flex flex-col items-center w-full transition-all duration-500 ${
             effectiveShowLyrics 
-              ? "gap-2 lg:gap-4 xl:gap-6 lg:items-center text-center flex-shrink-0" 
-              : "gap-6 items-center text-center min-h-0 overflow-y-auto overscroll-contain"
+              ? "gap-2 lg:gap-3 xl:gap-4 lg:items-center text-center flex-shrink-0 min-h-0" 
+              : "gap-2 md:gap-3 lg:gap-4 items-center text-center min-h-0 overflow-hidden justify-center h-full"
           }`}>
             
             {/* Album Cover Card */}
-            <div className={`relative group flex items-center justify-center ${effectiveShowLyrics ? "hidden lg:block" : "flex"}`}>
+            <div className={`relative group flex items-center justify-center shrink min-h-0 ${effectiveShowLyrics ? "hidden lg:block" : "flex"}`}>
               <div
-                className={`overflow-hidden border border-border relative bg-surface max-w-full ${
+                className={`overflow-hidden border border-border relative bg-surface max-w-full aspect-square ${
                   effectiveShowLyrics 
-                    ? "w-48 h-48 md:w-56 md:h-56 lg:w-72 lg:h-72 xl:w-80 xl:h-80" 
-                    : "w-[70vw] h-[70vw] sm:w-72 sm:h-72 md:w-80 md:h-80 lg:w-96 lg:h-96 xl:w-[400px] xl:h-[400px]"
+                    ? "w-40 h-40 md:w-48 md:h-48 lg:w-56 lg:h-56 xl:w-64 xl:h-64 max-h-[28vh]" 
+                    : "w-[min(70vw,34vh)] h-[min(70vw,34vh)] sm:w-[min(18rem,34vh)] sm:h-[min(18rem,34vh)] md:w-[min(20rem,36vh)] md:h-[min(20rem,36vh)] lg:w-[min(22rem,38vh)] lg:h-[min(22rem,38vh)] xl:w-[min(24rem,40vh)] xl:h-[min(24rem,40vh)]"
                 }`}
               >
                 <SongArtwork song={currentSong} className="w-full h-full object-cover" iconClassName="w-14 h-14" priority quality={ARTWORK_QUALITY_FULL} dataSaver={audioQuality === "data-saver"} sizes="(max-width: 640px) 70vw, (max-width: 768px) 288px, (max-width: 1024px) 320px, 384px" />
               </div>
             </div>
 
-            {/* Song title and artist — wrap naturally instead of truncating */}
-            <div className="w-full min-w-0 px-2 break-words">
-              <h2 className={`font-editorial font-bold text-text leading-tight tracking-tight mb-1 w-full whitespace-normal transition-all ${effectiveShowLyrics ? "text-xl md:text-3xl lg:text-5xl" : "text-2xl md:text-4xl lg:text-5xl"}`}>
+            {/* Song title and artist */}
+            <div className="w-full min-w-0 px-2 break-words shrink-0">
+              <h2 className={`font-editorial font-bold text-text leading-tight tracking-tight mb-1 w-full overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] transition-all ${effectiveShowLyrics ? "text-xl md:text-2xl lg:text-4xl" : "text-2xl md:text-3xl lg:text-4xl"}`}>
                 {currentSong.title}
               </h2>
               {playerError ? (
-                <p className={`text-red-500 font-semibold animate-pulse w-full whitespace-normal transition-all ${effectiveShowLyrics ? "text-xs md:text-sm lg:text-base" : "text-sm md:text-base"}`}>
+                <p className={`text-red-500 font-semibold animate-pulse w-full overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] transition-all ${effectiveShowLyrics ? "text-xs md:text-sm lg:text-base" : "text-sm md:text-base"}`}>
                   {playerError}
                 </p>
               ) : isPlayerLoading ? (
@@ -480,15 +485,15 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
                   <Loader2 className="w-4.5 h-4.5 animate-spin" /> Loading...
                 </p>
               ) : (
-                <p className={`text-muted font-medium w-full whitespace-normal transition-all ${effectiveShowLyrics ? "text-xs md:text-sm lg:text-base" : "text-sm md:text-base"}`}>
+                <p className={`text-muted font-medium w-full overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:1] transition-all ${effectiveShowLyrics ? "text-xs md:text-sm lg:text-base" : "text-sm md:text-base"}`}>
                   {currentSong.artist}
                 </p>
               )}
             </div>
 
             {/* Playback speed selector */}
-            <div className={`flex flex-col items-center gap-1.5 w-full transition-all ${
-              effectiveShowLyrics ? "hidden lg:flex lg:items-center" : "flex items-center"
+            <div className={`flex flex-col items-center gap-1 w-full shrink-0 transition-all ${
+              effectiveShowLyrics ? "hidden xl:flex xl:items-center" : "flex items-center"
             }`}>
               <span className="text-[10px] tracking-wider uppercase font-semibold text-muted/60">Speed Control</span>
               <div className="flex items-center border border-border bg-background w-fit">
@@ -510,7 +515,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
             </div>
 
             {/* Scrubber timeline */}
-            <div className="w-full flex flex-col gap-1.5">
+            <div className="w-full flex flex-col gap-1 shrink-0">
               <div className="flex items-center justify-between text-[10px] text-muted font-semibold tracking-wider">
                 <span>{formatTime(currentTime)}</span>
                 <span>{formatTime(duration)}</span>
@@ -539,7 +544,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
             </div>
 
             {/* Player controls */}
-            <div className={`flex items-center justify-center gap-5 md:gap-7 w-full mt-1 transition-all ${
+            <div className={`flex items-center justify-center gap-4 md:gap-6 w-full shrink-0 transition-all ${
               effectiveShowLyrics ? "lg:justify-center" : "justify-center"
             }`}>
               <motion.button
@@ -603,7 +608,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
             </div>
 
             {/* Secondary Action controls */}
-            <div className={`flex w-full min-w-0 max-w-full flex-wrap items-center justify-center gap-3 sm:gap-6 mt-2 transition-all ${
+            <div className={`flex w-full min-w-0 max-w-full flex-wrap items-center justify-center gap-3 sm:gap-5 shrink-0 transition-all ${
               effectiveShowLyrics ? "hidden lg:flex lg:justify-center" : "flex justify-center"
             }`}>
 
@@ -664,7 +669,7 @@ export default function FullscreenPlayerOverlay({ onClose }: FullscreenPlayerOve
             </div>
 
             {/* Volume control */}
-            <div className={`flex items-center gap-3 w-full max-w-[200px] mt-1 justify-center transition-all ${
+            <div className={`flex items-center gap-3 w-full max-w-[200px] shrink-0 justify-center transition-all ${
               effectiveShowLyrics ? "hidden lg:flex lg:justify-center" : "flex justify-center"
             }`}>
               <Volume2 className="w-4 h-4 text-muted" />

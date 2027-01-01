@@ -911,7 +911,12 @@ def normalize_song_display(item: dict) -> dict:
         fallback = "" if existing_is_uploader else (normalize_artist(existing) if existing else "")
         base_artist = known or inferred or fallback
 
-    display_artist = normalize_artist(base_artist or "Unknown Artist")
+    if base_artist:
+        display_artist = normalize_artist(base_artist)
+    else:
+        # Display fallback only: show uploader/channel name instead of
+        # "Unknown Artist" when no trusted canonical artist is available.
+        display_artist = str(channel or "").strip() or "Unknown Artist"
 
     result = dict(item)
     result["title"] = display_title

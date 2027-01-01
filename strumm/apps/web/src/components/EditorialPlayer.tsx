@@ -86,6 +86,18 @@ export default function EditorialPlayer() {
   const sleepTimerDuration = usePlayerStore((s) => s.sleepTimerDuration);
   const sleepTimerEndTime = usePlayerStore((s) => s.sleepTimerEndTime);
   const lastAutoOpenedVideoId = useRef<string | null>(null);
+  const queueAddEvent = usePlayerStore((s) => s.queueAddEvent);
+  const clearQueueAddEvent = usePlayerStore((s) => s.clearQueueAddEvent);
+  const queueListRef = useRef<HTMLDivElement | null>(null);
+  const queuePanelRef = useRef<HTMLElement | null>(null);
+  const [queueFlyer, setQueueFlyer] = useState<{
+    id: number;
+    songTitle: string;
+    songArtist: string;
+    thumbnail: string;
+    from: { top: number; left: number; width: number; height: number };
+    to: { top: number; left: number; width: number; height: number };
+  } | null>(null);
 
   useEffect(() => {
     const shouldOpenPodcastVideo =
@@ -120,6 +132,48 @@ export default function EditorialPlayer() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showQueue]);
+
+  useEffect(() => {
+    if (!queueAddEvent) return;
+    setShowQueue(true);
+    const ev = queueAddEvent;
+    // Let the queue panel render, then scroll and animate a replica into it.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const list = queueListRef.current;
+        if (list) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+        const panel = queuePanelRef.current;
+        const listRect = list?.getBoundingClientRect();
+        const panelRect = panel?.getBoundingClientRect();
+        const anchorRect = listRect || panelRect;
+        if (ev.rect && anchorRect) {
+          const to = {
+            top: anchorRect.top + anchorRect.height - 64,
+            left: anchorRect.left + 12,
+            width: Math.max(180, Math.min(320, anchorRect.width - 24)),
+            height: 52,
+          };
+          setQueueFlyer({
+            id: ev.id,
+            songTitle: ev.song.title,
+            songArtist: ev.song.artist || "",
+            thumbnail: ev.song.thumbnail || "",
+            from: ev.rect,
+            to,
+          });
+          window.setTimeout(() => {
+            setQueueFlyer((cur) => (cur?.id === ev.id ? { ...cur, to } : cur));
+          }, 20);
+          window.setTimeout(() => {
+            setQueueFlyer((cur) => (cur?.id === ev.id ? null : cur));
+            clearQueueAddEvent(ev.id);
+          }, 900);
+        } else {
+          window.setTimeout(() => clearQueueAddEvent(ev.id), 300);
+        }
+      });
+    });
+  }, [queueAddEvent, clearQueueAddEvent]);
 
   const openFullscreenPlayer = async () => {
     setShowFullscreenMenu(true);
@@ -659,6 +713,7 @@ export default function EditorialPlayer() {
         {/* Docked right queue panel */}
         {showQueue && (
           <aside
+            ref={queuePanelRef}
             aria-label="Play queue"
             className="fixed bottom-[128px] md:bottom-[78px] right-0 left-0 md:left-auto md:w-[360px] max-h-[60vh] md:max-h-[calc(100vh-134px)] bg-background border-t md:border-l border-border-strong flex flex-col z-50"
           >
@@ -697,6 +752,7 @@ export default function EditorialPlayer() {
             {queue.length === 0 ? (
               <p className="text-xs text-muted text-center py-8 px-4">Queue is empty.</p>
             ) : (
+              <div ref={queueListRef} className="overflow-y-auto flex-1">
               <Reorder.Group
                 axis="y"
                 values={queue}
@@ -708,7 +764,7 @@ export default function EditorialPlayer() {
                     usePlayerStore.setState({ queue: newQueue });
                   }
                 }}
-                className="flex flex-col divide-y divide-border overflow-y-auto flex-1"
+                className="flex flex-col divide-y divide-border"
               >
                 {queue.map((s, idx) => {
                   const isCurrent = currentSong.videoId === s.videoId;
@@ -777,8 +833,38 @@ export default function EditorialPlayer() {
                   );
                 })}
               </Reorder.Group>
+              <div data-queue-end className="h-px" />
+              </div>
             )}
           </aside>
+        )}
+
+        {queueFlyer && (
+          <div
+            key={queueFlyer.id}
+            className="fixed z-[80] pointer-events-none"
+            style={{
+              top: queueFlyer.from.top,
+              left: queueFlyer.from.left,
+              width: queueFlyer.from.width,
+              height: queueFlyer.from.height,
+              transform: "translate(0px, 0px) scale(1)",
+              transition: "transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 700ms ease",
+              opacity: 1,
+              animation: "queue-fly 700ms cubic-bezier(0.2,0.8,0.2,1) forwards",
+            }}
+          >
+            <div className="h-full w-full bg-surface/95 border border-primary/60 shadow-lg flex items-center gap-2 px-2">
+              {queueFlyer.thumbnail ? (
+                <img src={queueFlyer.thumbnail} alt="" className="w-9 h-9 object-cover border border-border" />
+              ) : null}
+              <div className="min-w-0">
+                <div className="text-[11px] font-medium text-text truncate">{queueFlyer.songTitle}</div>
+                <div className="text-[10px] text-muted truncate">{queueFlyer.songArtist}</div>
+              </div>
+            </div>
+            <style>{`@keyframes queue-fly { to { transform: translate(${Math.round(queueFlyer.to.left - queueFlyer.from.left)}px, ${Math.round(queueFlyer.to.top - queueFlyer.from.top)}px) scale(0.96); opacity: 0.2; } }`}</style>
+          </div>
         )}
       </footer>
 

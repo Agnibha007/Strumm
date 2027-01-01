@@ -6,7 +6,9 @@ from app.services import normalizer
 
 
 def test_channel_uploader_cannot_become_canonical_artist_backend():
-    # No structured artist, uploader present, no confident title prefix -> unresolved.
+    # No structured artist, uploader present, no confident title prefix.
+    # Display may fall back to uploader name (UI requirement), but this is
+    # not trusted canonical metadata from a title prefix / provider.
     item = {
         "title": "Blinding Lights (Official Audio)",
         "artist": "",
@@ -14,7 +16,7 @@ def test_channel_uploader_cannot_become_canonical_artist_backend():
         "channelTitle": "RandomLyricsChannel",
     }
     out = normalizer.normalize_song_display(item)
-    assert out["artist"] == "Unknown Artist"
+    assert out["artist"] == "RandomLyricsChannel"
     assert out["title"] == "Blinding Lights"
 
 

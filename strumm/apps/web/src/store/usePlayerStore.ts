@@ -89,10 +89,14 @@ interface PlayerState {
   setRadioSession: (session: string | null) => void;
   triggerRadio: (seedVideoId: string) => Promise<void>;
   
+  // Queue add visual feedback
+  queueAddEvent: { id: number; song: Song; rect: { top: number; left: number; width: number; height: number } | null } | null;
+  clearQueueAddEvent: (id: number) => void;
+
   // Actions
   setCurrentSong: (song: Song | null) => void;
   setQueue: (queue: Song[]) => void;
-  addToQueue: (song: Song) => void;
+  addToQueue: (song: Song, sourceRect?: DOMRect | { top: number; left: number; width: number; height: number } | null) => void;
   playSong: (song: Song, contextQueue?: Song[], options?: { preserveRadio?: boolean }) => void;
   playSongAndContinue: (song: Song) => void;
   togglePlay: () => void;
@@ -174,6 +178,7 @@ export const usePlayerStore = create<PlayerState>()(
   persist(
     (set, get) => ({
       currentSong: null,
+      queueAddEvent: null,
       queue: [],
       currentIndex: -1,
       isPlaying: false,
@@ -230,14 +235,28 @@ export const usePlayerStore = create<PlayerState>()(
         set({ queue: cleanedQueue, currentIndex, pendingNextIndex: null });
       },
 
-      addToQueue: (song) => {
+      addToQueue: (song, sourceRect) => {
         const { queue } = get();
         const cleaned = cleanSong(song);
+        const rect = sourceRect
+          ? { top: sourceRect.top, left: sourceRect.left, width: sourceRect.width, height: sourceRect.height }
+          : null;
         if (!queue.some((s) => s.videoId === cleaned.videoId)) {
           // Appending never invalidates a committed index (it points at an
           // existing slot), so the commitment is deliberately kept.
-          set({ queue: [...queue, cleaned] });
+          set({
+            queue: [...queue, cleaned],
+            queueAddEvent: { id: Date.now() + Math.random(), song: cleaned, rect },
+          });
+        } else {
+          // Still give visual feedback that it's already there.
+          set({ queueAddEvent: { id: Date.now() + Math.random(), song: cleaned, rect } });
         }
+      },
+
+      clearQueueAddEvent: (id) => {
+        const current = get().queueAddEvent;
+        if (current?.id === id) set({ queueAddEvent: null });
       },
 
       playSong: (song, contextQueue, options) => {
