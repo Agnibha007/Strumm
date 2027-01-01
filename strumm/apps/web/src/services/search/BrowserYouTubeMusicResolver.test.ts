@@ -508,7 +508,7 @@ describe("browser-side metadata & related (Piped /streams)", () => {
     const songs = await resolveRelatedOnBrowser("abc12345678");
     expect(songs).toHaveLength(2);
     // Title is cleaned; trusted VEVO/Topic patterns may identify artist.
-    // Raw uploader names must not become canonical artist.
+    // Raw uploader names may be shown as display fallback, but not as canonical identity.
     expect(songs[0]).toMatchObject({ videoId: "abc11112222", title: "Young, Wild and Free", artist: "Snoop Dogg" });
     expect(songs[1]).toMatchObject({ videoId: "abc33334444", title: "Aankhon Mein Teri", artist: "KK" });
     // Consistent with what search (normalizeSong) would produce for the same raw fields.

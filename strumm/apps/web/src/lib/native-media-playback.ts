@@ -1,9 +1,17 @@
 import { registerPlugin } from "@capacitor/core";
 
 interface MediaPlaybackPlugin {
-  start(): Promise<void>;
+  start(options?: { title?: string; artist?: string; artwork?: string; isPlaying?: boolean }): Promise<void>;
+  update(options?: { title?: string; artist?: string; artwork?: string; isPlaying?: boolean }): Promise<void>;
   stop(): Promise<void>;
   debugLog(options: { message: string }): Promise<void>;
+}
+
+export interface NativeMediaMetadata {
+  title?: string;
+  artist?: string;
+  artwork?: string;
+  isPlaying?: boolean;
 }
 
 /**
@@ -62,15 +70,24 @@ export function isNativeApp(): boolean {
  * race the OS process freeze (which crashed the app with
  * ForegroundServiceDidNotStartInTimeException).
  */
-export async function startNativeMediaService(): Promise<void> {
+export async function startNativeMediaService(meta?: NativeMediaMetadata): Promise<void> {
   nativeLog("[BGDBG] startNativeMediaService isNative=", isNativeApp()); // BGDBG-TEMP
   if (!isNativeApp()) return;
   try {
-    await getPlugin()?.start();
+    await getPlugin()?.start(meta);
     nativeLog("[BGDBG] native service start OK"); // BGDBG-TEMP
   } catch (e) {
     nativeLog("[BGDBG] native service start FAILED:", String(e)); // BGDBG-TEMP
     // Ignore — playback continues without the keep-alive service.
+  }
+}
+
+export async function updateNativeMediaService(meta: NativeMediaMetadata): Promise<void> {
+  if (!isNativeApp()) return;
+  try {
+    await getPlugin()?.update(meta);
+  } catch {
+    // Ignore.
   }
 }
 

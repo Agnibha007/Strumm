@@ -105,7 +105,6 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         flushPendingAuthUrl();
         maybeRequestNotificationPermission();
-        maybeRequestBatteryOptimizationExemption();
         // Do NOT stop the media service here: it is started by the web app at
         // play time and stopped when playback ends (MediaPlaybackPlugin), so
         // it spans foreground and background for the whole session. Stopping
@@ -124,22 +123,6 @@ public class MainActivity extends BridgeActivity {
             prefs.edit().putBoolean("notif_perm_prompted", true).apply();
         } catch (Exception ignored) {
             // Best effort.
-        }
-    }
-
-    private void maybeRequestBatteryOptimizationExemption() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
-        try {
-            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
-            SharedPreferences prefs = getSharedPreferences("strumm_bg_playback", Context.MODE_PRIVATE);
-            if (prefs.getBoolean("battery_opt_prompted", false)) return;
-            Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-            intent.setData(Uri.parse("package:" + getPackageName()));
-            startActivity(intent);
-            prefs.edit().putBoolean("battery_opt_prompted", true).apply();
-        } catch (Exception ignored) {
-            // Some OEMs/contexts may not support this intent.
         }
     }
 }

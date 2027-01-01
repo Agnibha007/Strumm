@@ -16,6 +16,7 @@ import {
   nativeLog,
   startNativeMediaService,
   stopNativeMediaService,
+  updateNativeMediaService,
 } from "web/lib/native-media-playback";
 import { usePlayerStore } from "web/store/usePlayerStore";
 import { resolveNextTrackIndex } from "web/store/queue-utils";
@@ -2021,12 +2022,20 @@ export default function AudioEngine() {
   // Starting it only at minimise time raced the OS process freeze and crashed
   // the app (ForegroundServiceDidNotStartInTimeException).
   useEffect(() => {
-    if (isPlaying && currentSong) {
-      void startNativeMediaService();
-    } else if (!currentSong) {
+    const song = usePlayerStore.getState().currentSong;
+    if (song) {
+      const meta = {
+        title: song.title || "Strumm",
+        artist: song.artist || (Array.isArray((song as any).artists) ? (song as any).artists.join(", ") : "") || "",
+        artwork: song.thumbnail || (song as any).artwork || "",
+        isPlaying,
+      };
+      void startNativeMediaService(meta);
+      void updateNativeMediaService(meta);
+    } else {
       void stopNativeMediaService();
     }
-  }, [isPlaying, currentSong?.videoId]);
+  }, [isPlaying, currentSong?.videoId, currentSong?.title, currentSong?.artist, currentSong?.thumbnail]);
 
   // Native (APK): when playback starts (or resumes) and the direct stream is
   // already resolved, hand the song to the host <audio> element immediately.

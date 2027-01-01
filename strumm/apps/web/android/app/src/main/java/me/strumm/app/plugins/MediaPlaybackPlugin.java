@@ -4,9 +4,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
-import android.util.Log;
 
-import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -15,50 +13,68 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Capacitor plugin bridging the web app to the foreground media-playback
  * service (MediaPlaybackService). The web app calls
- * MediaPlayback.start() when audio begins and MediaPlayback.stop() when
- * playback fully stops, so the OS keeps the WebView's audio alive while
- * the screen is locked or the app is backgrounded — the exact capability
- * Samsung browsers deny to plain webapps.
+ * MediaPlayback.start()/update() when audio begins or track changes and
+ * MediaPlayback.stop() when playback fully stops.
  */
 @CapacitorPlugin(name = "MediaPlayback")
 public class MediaPlaybackPlugin extends Plugin {
 
     private boolean started = false;
 
-    /** TEMP debug channel: JS breadcrumbs → logcat (release builds gate the
-     *  Capacitor console Logger). Remove after background-playback diagnosis. */
+    /** TEMP debug channel: JS breadcrumbs → logcat. */
     @PluginMethod
     public void debugLog(PluginCall call) {
         String message = call.getString("message");
-        Log.i("BGDBG", message != null ? message : "(null)");
+        android.util.Log.i("BGDBG", message != null ? message : "(null)");
         call.resolve();
     }
 
     @PluginMethod
     public void start(PluginCall call) {
+        startOrUpdate(call, true);
+    }
+
+    @PluginMethod
+    public void update(PluginCall call) {
+        // Update notification metadata while playing. If not started, start it.
+        startOrUpdate(call, !started);
+    }
+
+    private void startOrUpdate(PluginCall call, boolean forceStart) {
         Context ctx = getContext();
         if (ctx == null) {
             call.reject("No context");
             return;
         }
-        if (started) {
-            call.resolve();
-            return;
-        }
         createChannel(ctx);
         Intent serviceIntent = new Intent(ctx, me.strumm.app.MediaPlaybackService.class);
-        // Mark the session active BEFORE starting so MainActivity.onPause can
-        // tell a real playback session from an idle pause (see
-        // MediaPlaybackService.playbackActive).
+        putMetadata(serviceIntent, call);
+
         me.strumm.app.MediaPlaybackService.playbackActive = true;
         try {
-            ctx.startForegroundService(serviceIntent);
-            started = true;
+            if (!started || forceStart) {
+                ctx.startForegroundService(serviceIntent);
+                started = true;
+            } else {
+                // Service already foreground; deliver updated metadata.
+                ctx.startForegroundService(serviceIntent);
+            }
         } catch (Exception e) {
             call.reject("Failed to start service: " + e.getMessage());
             return;
         }
         call.resolve();
+    }
+
+    private void putMetadata(Intent intent, PluginCall call) {
+        String title = call.getString("title");
+        String artist = call.getString("artist");
+        String artwork = call.getString("artwork");
+        Boolean isPlaying = call.getBoolean("isPlaying");
+        if (title != null) intent.putExtra(me.strumm.app.MediaPlaybackService.EXTRA_TITLE, title);
+        if (artist != null) intent.putExtra(me.strumm.app.MediaPlaybackService.EXTRA_ARTIST, artist);
+        if (artwork != null) intent.putExtra(me.strumm.app.MediaPlaybackService.EXTRA_ARTWORK, artwork);
+        if (isPlaying != null) intent.putExtra(me.strumm.app.MediaPlaybackService.EXTRA_IS_PLAYING, isPlaying);
     }
 
     @PluginMethod
@@ -85,15 +101,14 @@ public class MediaPlaybackPlugin extends Plugin {
 
     @Override
     protected void handleOnResume() {
-        // The service may have been stopped by the system while backgrounded.
-        // Re-assert it if the web app still believes it is playing.
         if (started) {
             Context ctx = getContext();
             if (ctx != null) {
                 try {
-                    ctx.startForegroundService(new Intent(ctx, me.strumm.app.MediaPlaybackService.class));
+                    Intent i = new Intent(ctx, me.strumm.app.MediaPlaybackService.class);
+                    ctx.startForegroundService(i);
                 } catch (Exception e) {
-                    // Ignore — the next explicit start() will retry.
+                    // Ignore.
                 }
             }
         }
