@@ -8,11 +8,6 @@ on:
       - "strumm/apps/web/**"
       - ".github/workflows/android-release.yml"
   workflow_dispatch:
-    inputs:
-      version_name:
-        description: "Version name (e.g. 1.1.0). Leave empty to auto-generate."
-        required: false
-        type: string
 
 permissions:
   contents: write
@@ -58,29 +53,19 @@ jobs:
         working-directory: strumm
         run: pnpm install --frozen-lockfile
 
-      - name: Compute version
+      - name: Read version from build.gradle
         id: version
         shell: bash
         run: |
-          VERSION_CODE=${{ github.run_number }}
-          INPUT_VERSION="${{ inputs.version_name }}"
-          if [ -n "$INPUT_VERSION" ]; then
-            VERSION_NAME="$INPUT_VERSION"
-          else
-            VERSION_NAME="1.1.${{ github.run_number }}"
-          fi
+          # Extract version from build.gradle
+          BUILD_GRADLE="strumm/apps/web/android/app/build.gradle"
+          VERSION_CODE=$(grep "versionCode" "$BUILD_GRADLE" | grep -oP '\d+' | head -1)
+          VERSION_NAME=$(grep "versionName" "$BUILD_GRADLE" | grep -oP '"\K[^"]+' | head -1)
           TAG="v${VERSION_NAME}"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Building $TAG (code $VERSION_CODE)"
-
-      - name: Bump Android version
-        working-directory: strumm/apps/web/android
-        run: |
-          sed -i 's/versionCode [0-9]\+/versionCode ${{ steps.version.outputs.version_code }}/' app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "${{ steps.version.outputs.version_name }}"/' app/build.gradle
-          grep "versionCode\|versionName" app/build.gradle | head -5
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -162,9 +147,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           CURRENT_TAG="${{ steps.version.outputs.tag }}"
+          echo "Keeping current release: $CURRENT_TAG"
           gh release list --repo "${{ github.repository }}" --limit 100 --json tagName --jq '.[].tagName' | while read -r tag; do
             if [ "$tag" != "$CURRENT_TAG" ]; then
               echo "Deleting old release $tag"
               gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag || true
             fi
           done
+          echo "Old releases deleted"
