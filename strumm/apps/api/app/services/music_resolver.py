@@ -156,8 +156,8 @@ async def search_music_with_playback(
         return canonical_tracks
 
     # Resolve playback for top N to limit quota usage (in parallel).
-    max_playback = min(len(canonical_tracks), int(os.getenv("PLAYBACK_RESOLVE_MAX_RESULTS", "5")))
-    sem = asyncio.Semaphore(int(os.getenv("PLAYBACK_RESOLVE_CONCURRENCY", "3")))
+    max_playback = min(len(canonical_tracks), int(os.getenv("PLAYBACK_RESOLVE_MAX_RESULTS", "3")))
+    sem = asyncio.Semaphore(int(os.getenv("PLAYBACK_RESOLVE_CONCURRENCY", "4")))
 
     async def _resolve_one(track: dict[str, Any]) -> dict[str, Any]:
         async with sem:

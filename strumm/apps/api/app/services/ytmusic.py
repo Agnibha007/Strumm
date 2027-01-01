@@ -319,8 +319,6 @@ class SSLResilientAdapter(HTTPAdapter):
             err_str = str(exc).lower()
             if any(kw in err_str for kw in ["eof", "ssleof", "ssl", "handshake", "certificate"]):
                 logger.debug("SSL verification failed, retrying without verification")
-                # Swap to unverified SSL context for this connection pool
-                self._session.verify = False
                 kwargs["verify"] = False
                 return super().send(request, **kwargs)
             raise

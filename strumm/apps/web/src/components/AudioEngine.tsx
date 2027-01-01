@@ -1512,7 +1512,8 @@ export default function AudioEngine() {
       // element for the old track is being torn down and the new one is loading.
       // BUT: a real user pause (e.g. spacebar, media key) during a transition
       // must still disarm crossfade flags so an unpause doesn't re-trigger fade-in.
-      const isUserPause = !transitioningRef.current;
+      const storeIsPaused = !usePlayerStore.getState().isPlaying;
+      const isUserPause = !transitioningRef.current || storeIsPaused;
       setPlaying(false);
       if ("mediaSession" in navigator) {
         navigator.mediaSession.playbackState = "paused";
@@ -3590,7 +3591,8 @@ try {
       if (isPlaying && roomCommandPending) {
         // The room command owns seek + start ordering; don't race it here.
       } else if (isPlaying) {
-        setPlayerVolume(0);
+        // Resume immediately at the user's selected volume (no fade-in).
+        setPlayerVolume(1);
         // A remote room resume can arrive with the same timestamp already in
         // the store (the listener paused at that position). In that case the
         // store's drift check intentionally skips a seek, but the media surface
@@ -3604,7 +3606,6 @@ try {
           } catch (e) {}
         }
         triggerPlay();
-        fadeVolume(0, 1, 600); // Smooth play resume fade-in
       } else {
         // PAUSE MUST BE IMMEDIATE AND COMPLETE.
         //
