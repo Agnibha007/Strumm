@@ -1,0 +1,160 @@
+name: Android Release Build
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "strumm/apps/web/**"
+      - ".github/workflows/android-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    name: Build and Sign Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.8.0
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        working-directory: strumm
+        run: pnpm install --frozen-lockfile
+
+      - name: Compute version
+        id: version
+        shell: bash
+        run: |
+          VERSION_CODE=${{ github.run_number }}
+          VERSION_NAME="1.0.${{ github.run_number }}"
+          TAG="v${VERSION_NAME}"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Building $TAG (code $VERSION_CODE)"
+
+      - name: Bump Android version
+        working-directory: strumm/apps/web/android
+        run: |
+          sed -i 's/versionCode [0-9]\+/versionCode ${{ steps.version.outputs.version_code }}/' app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "${{ steps.version.outputs.version_name }}"/' app/build.gradle
+          grep "versionCode\|versionName" app/build.gradle | head -5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Accept Android SDK licenses
+        run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x strumm/apps/web/android/gradlew
+
+      - name: Build Release APK
+        working-directory: strumm/apps/web/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Sign Release APK
+        working-directory: strumm/apps/web/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_STORE_PASSWORD: ${{ secrets.ANDROID_KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > strumm-release.jks
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | tail -1)
+          # zipalign MUST come before apksigner; zipaligning after signing breaks v2/v3 signatures.
+          "$BUILD_TOOLS/zipalign" -v -p 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks strumm-release.jks \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass pass:"$KEY_STORE_PASSWORD" \
+            --key-pass pass:"$KEY_PASSWORD" \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "strumm-${{ steps.version.outputs.tag }}.apk" \
+            app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose "strumm-${{ steps.version.outputs.tag }}.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: strumm-${{ steps.version.outputs.tag }}
+          path: strumm/apps/web/android/strumm-${{ steps.version.outputs.tag }}.apk
+          retention-days: 30
+
+      - name: Create GitHub Release and upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: strumm/apps/web/android
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          APK="strumm-${TAG}.apk"
+          cp "$APK" strumm-latest.apk
+          cp "$APK" strumm-release-final.apk
+          NOTES="Automated Android APK build for ${TAG} (commit ${{ github.sha }})."
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" strumm-latest.apk strumm-release-final.apk --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "$TAG" "$APK" strumm-latest.apk strumm-release-final.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Strumm ${TAG}" --notes "$NOTES" --latest
+          fi
+
+      - name: Delete previous releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CURRENT_TAG="${{ steps.version.outputs.tag }}"
+          gh release list --repo "${{ github.repository }}" --limit 100 --json tagName --jq '.[].tagName' | while read -r tag; do
+            if [ "$tag" != "$CURRENT_TAG" ]; then
+              echo "Deleting old release $tag"
+              gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+            fi
+          done
