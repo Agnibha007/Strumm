@@ -155,17 +155,26 @@ async def search_music_with_playback(
             t.update({"videoId": None, "playbackStatus": "unresolved", "playbackConfidence": 0.0})
         return canonical_tracks
 
-    # Resolve playback for top N to limit quota usage.
+    # Resolve playback for top N to limit quota usage (in parallel).
     max_playback = min(len(canonical_tracks), int(os.getenv("PLAYBACK_RESOLVE_MAX_RESULTS", "5")))
+    sem = asyncio.Semaphore(int(os.getenv("PLAYBACK_RESOLVE_CONCURRENCY", "3")))
+
+    async def _resolve_one(track: dict[str, Any]) -> dict[str, Any]:
+        async with sem:
+            try:
+                return await resolve_playback_for_canonical(track)
+            except Exception as e:
+                logger.warning("Playback resolution failed for %r: %s", track.get("title"), e)
+                return {"videoId": None, "playbackConfidence": 0.0, "playbackSource": "error", "status": "error"}
+
+    to_resolve = canonical_tracks[:max_playback]
+    resolved_playbacks = await asyncio.gather(*[_resolve_one(t) for t in to_resolve]) if to_resolve else []
+
     results: list[dict[str, Any]] = []
     for idx, track in enumerate(canonical_tracks):
         item = dict(track)
         if idx < max_playback:
-            try:
-                playback = await resolve_playback_for_canonical(track)
-            except Exception as e:
-                logger.warning("Playback resolution failed for %r: %s", track.get("title"), e)
-                playback = {"videoId": None, "playbackConfidence": 0.0, "playbackSource": "error", "status": "error"}
+            playback = resolved_playbacks[idx]
             item["playback"] = {
                 "videoId": playback.get("videoId"),
                 "videoTitle": playback.get("videoTitle"),
