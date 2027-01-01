@@ -114,6 +114,11 @@ async def test_search_server_uses_generic_fallback_when_ytmusic_is_empty(monkeyp
     from app.routes import youtube
 
     monkeypatch.setattr("app.services.ytmusic.search_ytmusic_safe", lambda q, filter: [])
+    # Canonical resolver runs before generic fallback; force it empty so this test
+    # covers the legacy generic fallback path.
+    async def _no_canonical(*args, **kwargs):
+        return []
+    monkeypatch.setattr("app.services.music_resolver.search_music_with_playback", _no_canonical)
     fallback_calls = []
     monkeypatch.setattr(
         "app.services.ytfallback.search_fallback",
