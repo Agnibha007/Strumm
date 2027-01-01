@@ -19,3 +19,19 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# NewPipeExtractor ProGuard rules
+-keep class org.schabi.newpipe.** { *; }
+-keep class me.strumm.app.plugins.YouTubeExtractorPlugin { *; }
+-dontwarn org.schabi.newpipe.extractor.exceptions.**
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn kotlinx.coroutines.**
+
+# JavaScript Rhino/R8 compatibility rules
+-dontwarn java.beans.BeanDescriptor
+-dontwarn java.beans.BeanInfo
+-dontwarn java.beans.IntrospectionException
+-dontwarn java.beans.Introspector
+-dontwarn java.beans.PropertyDescriptor
+-dontwarn javax.script.**
