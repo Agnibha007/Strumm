@@ -45,8 +45,8 @@ describe("invidiousProvider.getPlaylistItems (server proxy / Piped shape)", () =
     const items = await invidiousProvider.getPlaylistItems("PLabc123");
     expect(items).toHaveLength(2);
     expect(items).toEqual([
-      expect.objectContaining({ videoId: "aaa11111111", title: "One Dance", artist: "Unknown Artist", duration: 175 }),
-      expect.objectContaining({ videoId: "bbb22222222", title: "God's Plan", artist: "Unknown Artist", duration: 198 }),
+      expect.objectContaining({ videoId: "aaa11111111", title: "One Dance", artist: "Drake", duration: 175 }),
+      expect.objectContaining({ videoId: "bbb22222222", title: "God's Plan", artist: "Drake", duration: 198 }),
     ]);
 
     // Regression: no direct public Piped instance call.
