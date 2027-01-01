@@ -649,23 +649,16 @@ export default function AudioEngine() {
     }
   };
 
+  const stopCrossfadeOverlapRef = useRef<() => void>(() => {});
   const triggerPause = () => {
-    if (currentSong?.metadata?.audioUrl) {
-      if (htmlAudioRef.current) {
-        htmlAudioRef.current.pause();
-      }
-    } else if (htmlAudioRef.current && !isSilentAudio(htmlAudioRef.current)) {
-      // Host-audio mode (foreground or background) — pause the direct stream.
-      htmlAudioRef.current.pause();
-    } else {
-      if (htmlAudioRef.current && isSilentAudio(htmlAudioRef.current)) {
-        htmlAudioRef.current.pause();
-      }
-      if (playerInstanceRef.current && typeof playerInstanceRef.current.pauseVideo === "function") {
-        try {
-          playerInstanceRef.current.pauseVideo();
-        } catch (e) {}
-      }
+    // Defensive: pause every possible source. Duplicate/overlap audio can occur
+    // when host-audio and iframe/preload overlap; pausing must silence them all.
+    try { stopCrossfadeOverlapRef.current(); } catch (e) {}
+    if (htmlAudioRef.current) {
+      try { htmlAudioRef.current.pause(); } catch (e) {}
+    }
+    if (playerInstanceRef.current && typeof playerInstanceRef.current.pauseVideo === "function") {
+      try { playerInstanceRef.current.pauseVideo(); } catch (e) {}
     }
   };
 
@@ -756,6 +749,7 @@ export default function AudioEngine() {
     overlapVideoIdRef.current = null;
     overlapUrlRef.current = null;
   }, []);
+  stopCrossfadeOverlapRef.current = stopCrossfadeOverlap;
 
   // Start the incoming track (the pre-resolved, pre-buffered prediction) on the
   // staging element as the outgoing track enters its crossfade window. The two
