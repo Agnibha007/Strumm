@@ -197,12 +197,14 @@ function extractPlaylistId(url: string): string | null {
 function pipedStreamToSong(item: PipedStreamItem): SongResult | null {
   const videoId = extractVideoId(item.url);
   if (!videoId) return null;
+  const knownArtist = decodeHtml((item as any).artist) || "";
   return normalizeSong(
     videoId,
     decodeHtml(item.title) ?? "Untitled",
-    decodeHtml(item.uploaderName) ?? "Unknown Artist",
+    decodeHtml(item.uploaderName) ?? "",
     item.thumbnail,
     item.duration ?? 0,
+    knownArtist || undefined,
   );
 }
 
@@ -334,12 +336,14 @@ export const invidiousProvider: SearchProvider = {
         .map((v) => {
           const videoId = extractVideoId(v.url);
           if (!videoId) return null;
+          const knownArtist = decodeHtml((v as any).artist) || "";
           return normalizeSong(
             videoId,
             decodeHtml(v.title) ?? "Untitled",
-            decodeHtml(v.uploaderName) ?? "Unknown Artist",
+            decodeHtml(v.uploaderName) ?? "",
             v.thumbnail,
             v.duration ?? 0,
+            knownArtist || undefined,
           );
         })
         .filter((s): s is NonNullable<typeof s> => s !== null)

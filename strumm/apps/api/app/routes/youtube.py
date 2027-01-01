@@ -118,6 +118,8 @@ async def _search_server(query: str, type_: str) -> dict:
                     "title": title,
                     "thumbnail": _piped_pick_thumb(s.get("thumbnails"), vid),
                     "uploaderName": _piped_artist(s.get("artists")),
+                    "artist": _piped_artist(s.get("artists")),
+                    "artists": s.get("artists") or [],
                     "duration": int(s.get("duration") or 0),
                 })
 
@@ -141,6 +143,8 @@ async def _search_server(query: str, type_: str) -> dict:
                     "name": title,
                     "thumbnail": _piped_pick_thumb(p.get("thumbnails")),
                     "uploaderName": _piped_artist(p.get("artists")),
+                    "artist": _piped_artist(p.get("artists")),
+                    "artists": p.get("artists") or [],
                     "videos": int(p.get("videoCount") or 0),
                 })
 
@@ -243,6 +247,10 @@ async def proxy_playlist(playlist_id: str):
                     "title": title,
                     "thumbnail": _piped_pick_thumb(t.get("thumbnails"), vid),
                     "uploaderName": _piped_artist(t.get("artists")),
+                "artist": _piped_artist(t.get("artists")),
+                "artists": t.get("artists") or [],
+                    "artist": _piped_artist(t.get("artists")),
+                    "artists": t.get("artists") or [],
                     "duration": int(t.get("duration_seconds") or 0),
                 })
             if related:
