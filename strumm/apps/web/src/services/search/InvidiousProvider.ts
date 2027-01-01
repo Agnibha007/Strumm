@@ -257,11 +257,12 @@ export const invidiousProvider: SearchProvider = {
           for (const item of items) {
             const videoId = String(item?.videoId || "").trim();
             const title = String(item?.title || "").trim();
-            if (!videoId || !title) continue; // unresolved playback => not playable
+            if (!title) continue;
+            if (!videoId) continue; // unresolved playback => not playable
             results.songs.push({
               videoId,
               title,
-              artist: String(item?.artist || "").trim() || "Unknown Artist",
+              artist: String(item?.artist || "").trim() || String(item?.playback?.channelTitle || "").trim() || "Unknown Artist",
               thumbnail: String(item?.thumbnail || item?.artwork || "").trim(),
               duration: Number(item?.duration || 0) || 0,
               rawTitle: title,

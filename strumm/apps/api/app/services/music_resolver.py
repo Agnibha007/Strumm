@@ -90,6 +90,17 @@ async def resolve_playback_for_canonical(
     query = f"{artist} {title}".strip() if artist else title
     # YouTube Data API search (1 quota unit) — primary playback candidate source.
     candidates = await asyncio.to_thread(ytdata_search, query, limit=limit)
+    playback_source = "youtube_data_api"
+
+    # Quota/network fallback: try Piped/YT fallback (no YouTube Data API key) when Data API is unavailable.
+    if not candidates:
+        try:
+            from app.services.ytfallback import search_fallback
+            candidates = await asyncio.to_thread(search_fallback, query, limit=limit)
+            if candidates:
+                playback_source = "fallback"
+        except Exception as e:
+            logger.warning("Fallback candidate search failed for %r: %s", query, e)
 
     best = select_best_candidate(canonical, candidates)
     if not best:
@@ -97,7 +108,7 @@ async def resolve_playback_for_canonical(
         result = {
             "videoId": None,
             "playbackConfidence": 0.0,
-            "playbackSource": "youtube_data_api",
+            "playbackSource": playback_source,
             "status": "unresolved",
             "match": None,
             "candidates": [
@@ -120,7 +131,7 @@ async def resolve_playback_for_canonical(
         "videoId": best.get("videoId"),
         "videoTitle": best.get("title") or "",
         "channelTitle": best.get("uploaderName") or best.get("channelTitle") or "",
-        "playbackSource": "youtube_data_api",
+        "playbackSource": playback_source,
         "playbackConfidence": best.get("playbackConfidence", 0.0),
         "status": "matched",
         "match": best.get("playbackMatch"),
