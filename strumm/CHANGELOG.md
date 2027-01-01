@@ -2,6 +2,17 @@
 
 All notable changes to Strumm will be documented in this file.
 
+## [1.2.0] — 2027-01-01
+
+### Fixed
+- **Android APK: MediaPlayback plugin registration** - Fixed "MediaPlayback plugin is not implemented on android" error by properly registering the plugin in `capacitor.plugins.json`
+- **On-device YouTube audio extraction** - Implemented NewPipeExtractor-based on-device extraction using anonymous InnerTube clients (ANDROID_MUSIC, TV_EMBEDDED), eliminating cloud IP blocking issues from server-side yt-dlp extraction
+- **Direct audio resolution** - Updated to prioritize on-device extraction in native apps, falling back to Piped/server for web playback
+
+### Changed
+- Removed server-side yt-dlp cookie infrastructure due to YouTube's IP-based bot blocking
+- Simplified backend `stream.py` to use Piped only as web fallback
+
 ## [2.4.0] — 2026-09-07
 
 ### Added
