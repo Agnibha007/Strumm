@@ -5,12 +5,14 @@ const config: CapacitorConfig = {
   appName: 'strumm',
   webDir: 'www',
   server: {
-    url: 'https://www.strumm.me',
-    cleartext: false,
-    androidScheme: 'https',
+    // Use localhost for development; change to production URL for release builds
+    url: 'http://10.0.2.2:3000',  // Android emulator localhost
+    cleartext: true,  // Allow HTTP for development
+    androidScheme: 'http',
     allowNavigation: [
-      'www.strumm.me',
-      'strumm.me',
+      'localhost',
+      '10.0.2.2',
+      '127.0.0.1',
     ],
   },
   // Use a standard browser UA so Google OAuth does not block the WebView.
@@ -19,6 +21,13 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: {
       launchShowDuration: 0,
+    },
+    // Register custom native plugins
+    YouTubeExtractor: {
+      // Plugin configured in MainActivity
+    },
+    MediaPlayback: {
+      // Plugin configured in MainActivity
     },
   },
 };

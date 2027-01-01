@@ -244,6 +244,18 @@ def get_cached_stream(key: str) -> Optional[Any]:
     return _stream_cache.get(key)
 
 
+def invalidate_audio_stream(video_id: str) -> None:
+    """Clear cached audio stream for a video (e.g., when cookies are configured)."""
+    key = cache_key("audiostream", video_id)
+    _stream_cache.delete(key)
+
+
+def invalidate_yt_streams(video_id: str) -> None:
+    """Clear cached YT streams for a video."""
+    key = f"ytstreams:{video_id}"
+    _stream_cache.delete(key)
+
+
 # --- User cache (TTL: 15s) ---
 
 def cache_user(key: str, value: Any) -> None:

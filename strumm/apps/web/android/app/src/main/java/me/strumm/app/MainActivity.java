@@ -8,12 +8,13 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
-    // Register the local media-playback plugin before BridgeActivity.load()
-    // builds the bridge. PluginManager only loads cap-sync-generated plugins
-    // from node_modules dependencies; app-local plugins must be added to
-    // initialPlugins or the JS bridge reports them as not implemented.
+    // Register local plugins before BridgeActivity.load() builds the bridge.
+    // PluginManager only loads cap-sync-generated plugins from node_modules
+    // dependencies; app-local plugins must be added to initialPlugins or the
+    // JS bridge reports them as not implemented.
     {
         initialPlugins.add(me.strumm.app.plugins.MediaPlaybackPlugin.class);
+        initialPlugins.add(me.strumm.app.plugins.YouTubeExtractorPlugin.class);
     }
 
     /**

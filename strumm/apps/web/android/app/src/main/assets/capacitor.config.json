@@ -3,12 +3,13 @@
 	"appName": "strumm",
 	"webDir": "www",
 	"server": {
-		"url": "https://www.strumm.me",
-		"cleartext": false,
-		"androidScheme": "https",
+		"url": "http://10.0.2.2:3000",
+		"cleartext": true,
+		"androidScheme": "http",
 		"allowNavigation": [
-			"www.strumm.me",
-			"strumm.me"
+			"localhost",
+			"10.0.2.2",
+			"127.0.0.1"
 		]
 	},
 	"overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",

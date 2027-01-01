@@ -519,7 +519,6 @@ async def proxy_streams(video_id: str):
         budget_exceeded = True
 
     from app.services.piped import health
-    from app.routes.stream import _ytdlp_blocked
     import app.services.ytmusic as ytm
 
     if not related:
@@ -530,7 +529,7 @@ async def proxy_streams(video_id: str):
     if direct and direct.get("audioUrl"):
         outcomes["direct"] = "ok"
     else:
-        outcomes["direct"] = "blocked" if _ytdlp_blocked() else "network_error"
+        outcomes["direct"] = "unavailable"
 
     if piped_payload:
         host = piped_base.split("//", 1)[-1].split("/", 1)[0] if piped_base else ""

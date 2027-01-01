@@ -2,5 +2,13 @@
 	{
 		"pkg": "@capacitor/browser",
 		"classpath": "com.capacitorjs.plugins.browser.BrowserPlugin"
+	},
+	{
+		"pkg": "@capacitor/core",
+		"classpath": "me.strumm.app.plugins.MediaPlaybackPlugin"
+	},
+	{
+		"pkg": "me.strumm.app",
+		"classpath": "me.strumm.app.plugins.YouTubeExtractorPlugin"
 	}
 ]

@@ -2,6 +2,8 @@ import { authFetch } from "web/lib/auth-client";
 import { apiUrl } from "web/lib/api";
 import { fetchPipedStreams } from "web/services/search/InvidiousProvider";
 import type { PipedStreamsData } from "web/services/search/InvidiousProvider";
+import { isNativeApp } from "web/lib/native-media-playback";
+import { extractAudioOnDevice } from "web/lib/youtube-extractor";
 
 export interface DirectAudioData {
   videoId: string;
@@ -95,7 +97,19 @@ export async function resolveDirectAudioUrl(videoId: string): Promise<string | n
 }
 
 async function resolveAudio(videoId: string): Promise<string | null> {
-  // Fire BOTH resolvers concurrently and take the first usable URL: Piped
+  // In native app, try on-device extraction FIRST (no server, no Piped, no bot blocks).
+  // NewPipeExtractor runs on user's residential IP using anonymous InnerTube clients
+  // (ANDROID_MUSIC, TV_EMBEDDED) — no cookies, no auth, no rate limits.
+  if (isNativeApp()) {
+    const onDevice = await extractAudioOnDevice(videoId);
+    if (onDevice?.url) {
+      cacheDirectAudioUrl(videoId, onDevice.url);
+      return onDevice.url;
+    }
+    // Fall through to Piped/server if on-device extraction fails
+  }
+
+  // Web fallback: Fire BOTH resolvers concurrently and take the first usable URL: Piped
   // (browser-side, 12s timeout) usually lands in ~1s, while the server /play
   // endpoint can hang far longer (yt-dlp bot-block retries). Promise.any
   // early-exits on the first success instead of waiting for the slow loser

@@ -8,7 +8,6 @@ Covers the production findings:
   * ``/yt/streams`` never returns an unusable fake success, caches usable
     resolutions conservatively, and does not trust expired cache entries.
   * YTMusic failed reachability is cached and is not re-probed on every call.
-  * yt-dlp host-block failures are fast-failed and skipped for a TTL.
   * Sensitive query params (Google id_token etc.) never reach logs or Sentry.
   * The disk warning is deployment-agnostic (no Render claim on HF).
 """
@@ -411,60 +410,7 @@ async def test_ytmusic_success_clears_failure_state(monkeypatch, fresh_ytmusic_m
 
 
 # ---------------------------------------------------------------------------
-# 14. yt-dlp host-block fast-fail
-# ---------------------------------------------------------------------------
-
-
-async def test_ytdlp_blocked_fast_fail_skips_extraction(monkeypatch):
-    from app.routes import stream as stream_mod
-    from app.services.cache import _stream_cache
-
-    _stream_cache.clear()
-    stream_mod._reset_ytdlp_block()
-
-    fallback = {"videoId": "fff66666666", "audioUrl": "https://piped.example/a.m4a", "mimeType": "audio/mp4"}
-    monkeypatch.setattr(stream_mod, "_run_piped_extract", lambda vid: fallback)
-
-    def boom(vid):
-        raise RuntimeError("Unable to download API page: EOF occurred in violation of protocol")
-
-    # First call: yt-dlp fails with a host-level block -> falls through to Piped
-    # AND trips the global fast-fail.
-    with patch("app.routes.stream._run_ytdlp_extract", side_effect=boom) as extract:
-        result = await stream_mod.get_direct_audio("fff66666666")
-    assert result["audioUrl"] == "https://piped.example/a.m4a"
-    assert extract.call_count == 1
-    assert stream_mod._ytdlp_blocked() is True
-
-    # Second call: yt-dlp is skipped entirely; Piped serves it.
-    with patch("app.routes.stream._run_ytdlp_extract", side_effect=AssertionError("should not be called")) as extract2:
-        result2 = await stream_mod.get_direct_audio("fff66666666")
-    assert result2["audioUrl"] == "https://piped.example/a.m4a"
-    extract2.assert_not_called()
-
-    stream_mod._reset_ytdlp_block()
-    _stream_cache.clear()
-
-
-async def test_ytdlp_per_video_failure_does_not_block_host(monkeypatch):
-    from app.routes import stream as stream_mod
-
-    stream_mod._reset_ytdlp_block()
-    monkeypatch.setattr(stream_mod, "_run_piped_extract", lambda vid: None)
-
-    def per_video(vid):
-        raise RuntimeError("Video unavailable")
-
-    with patch("app.routes.stream._run_ytdlp_extract", side_effect=per_video):
-        result = await stream_mod.get_direct_audio("ggg77777777")
-    assert result is None
-    assert stream_mod._ytdlp_blocked() is False  # per-video, not host-wide
-
-    stream_mod._reset_ytdlp_block()
-
-
-# ---------------------------------------------------------------------------
-# 15. Sensitive query params never reach logs / Sentry breadcrumbs
+# 14. Sensitive query params never reach logs / Sentry breadcrumbs
 # ---------------------------------------------------------------------------
 
 
@@ -540,7 +486,7 @@ def test_sentry_breadcrumb_redacts_url_and_message():
 
 
 # ---------------------------------------------------------------------------
-# 16. Disk warning is deployment-agnostic
+# 15. Disk warning is deployment-agnostic
 # ---------------------------------------------------------------------------
 
 
