@@ -172,6 +172,33 @@ async def _search_server(query: str, type_: str) -> dict:
     if items:
         return {"items": items, "nextpage": ""}
 
+    # 1.5 Canonical iTunes metadata + playback matching (reliable on HF)
+    if type_ in ("song", "videos", "all"):
+        try:
+            from app.services.music_resolver import search_music_with_playback
+            resolved = await search_music_with_playback(query, limit=10, resolve_playback=True)
+            for t in resolved or []:
+                vid = str(t.get("videoId") or "").strip()
+                title = str(t.get("title") or "").strip()
+                if not vid or not title:
+                    continue
+                artist_name = str(t.get("artist") or "").strip()
+                items.append({
+                    "url": f"/watch?v={vid}",
+                    "type": "stream",
+                    "title": title,
+                    "thumbnail": t.get("artwork") or "",
+                    "uploaderName": (f"{artist_name} - Topic" if artist_name else ""),
+                    "artist": artist_name,
+                    "artists": [{"name": a} for a in (t.get("artists") or []) if a],
+                    "duration": int(t.get("duration") or 0),
+                })
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"canonical music resolver search failed for q={query!r}: {exc!s:.120}")
+
+    if items:
+        return {"items": items, "nextpage": ""}
+
     # 2. Secondary chain (ytfallback): Data API -> Piped -> yt-dlp.
     try:
         from app.services.ytfallback import search_fallback
@@ -182,12 +209,14 @@ async def _search_server(query: str, type_: str) -> dict:
             title = str(r.get("title") or "").strip()
             if not vid or not title:
                 continue
+            artist_name = str(r.get("artist") or "").strip()
             items.append({
                 "url": f"/watch?v={vid}",
                 "type": "stream",
                 "title": title,
                 "thumbnail": _piped_pick_thumb(r.get("thumbnails"), vid),
-                "uploaderName": str(r.get("artist") or "Unknown Artist"),
+                "uploaderName": (f"{artist_name} - Topic" if artist_name else str(r.get("uploaderName") or r.get("channelTitle") or "")),
+                "artist": artist_name,
                 "duration": int(r.get("duration_seconds") or 0),
             })
     except Exception as exc:  # noqa: BLE001
