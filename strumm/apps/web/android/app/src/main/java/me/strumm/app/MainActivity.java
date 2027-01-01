@@ -1,8 +1,13 @@
 package me.strumm.app;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
@@ -99,10 +104,27 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         flushPendingAuthUrl();
+        maybeRequestBatteryOptimizationExemption();
         // Do NOT stop the media service here: it is started by the web app at
         // play time and stopped when playback ends (MediaPlaybackPlugin), so
         // it spans foreground and background for the whole session. Stopping
         // it on every resume forced a cold startForegroundService at the next
         // minimize — the race that crashed the app.
+    }
+
+    private void maybeRequestBatteryOptimizationExemption() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+            SharedPreferences prefs = getSharedPreferences("strumm_bg_playback", Context.MODE_PRIVATE);
+            if (prefs.getBoolean("battery_opt_prompted", false)) return;
+            Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            intent.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+            prefs.edit().putBoolean("battery_opt_prompted", true).apply();
+        } catch (Exception ignored) {
+            // Some OEMs/contexts may not support this intent.
+        }
     }
 }
