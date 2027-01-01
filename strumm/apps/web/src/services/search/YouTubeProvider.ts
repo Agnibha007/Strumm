@@ -122,11 +122,12 @@ function ytItemToSong(item: any): SongResult | null {
   const id = item.id?.videoId;
   const snippet = item.snippet;
   if (!id || !snippet) return null;
-  // Pipe through the Metadata Normalizer immediately
+  // Pass channel title only as a weak inference signal (Topic/VEVO/Official).
+  // MetadataNormalizer must NOT use it as an unconditional artist fallback.
   return normalizeSong(
     id,
     snippet.title ?? "Untitled",
-    snippet.channelTitle ?? "Unknown Artist",
+    snippet.channelTitle ?? "",
     pickThumbnail(snippet.thumbnails),
     0, // /search doesn't return duration; use getVideoDetails() for real value
   );
@@ -139,7 +140,8 @@ function ytItemToAlbum(item: any): AlbumResult | null {
   return {
     id,
     title: snippet.title ?? "Untitled",
-    artist: snippet.channelTitle ?? "Unknown Artist",
+    // YouTube channel is not canonical album artist metadata.
+    artist: "",
     thumbnail: pickThumbnail(snippet.thumbnails),
     year: "",
   };
@@ -266,7 +268,7 @@ export const youTubeProvider: SearchProvider = {
         ...normalizeSong(
           vid,
           snippet.title ?? "Untitled",
-          snippet.videoOwnerChannelTitle ?? snippet.channelTitle ?? "Unknown Artist",
+          snippet.videoOwnerChannelTitle ?? snippet.channelTitle ?? "",
           pickThumbnail(snippet.thumbnails),
           0, // patched below
         ),

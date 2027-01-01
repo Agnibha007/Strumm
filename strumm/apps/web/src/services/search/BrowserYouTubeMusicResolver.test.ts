@@ -61,16 +61,15 @@ describe("finalizeCandidate (choke point)", () => {
     });
   });
 
-  it("removes official-video clutter and unwraps a VEVO channel artist", () => {
+  it("removes official-video clutter and does not use uploader as canonical artist", () => {
     const final = finalizeCandidate(
       "Young, Wild and Free (Official Music Video)",
       "SnoopDoggVEVO",
       "SnoopDoggVEVO",
     );
     expect(final.title).toBe("Young, Wild and Free");
-    expect(final.artist).toBe("Snoop Dogg");
+    expect(final.artist).toBe("Unknown Artist");
     expect(final.canonicalTitle).toBe("young wild and free");
-    expect(final.canonicalArtist).toBe("snoop dogg");
   });
 
   it("prefers structured (known) artists over the title prefix", () => {
@@ -454,13 +453,13 @@ describe("browser-side metadata & related (Piped /streams)", () => {
     expect(meta).toEqual({
       videoId: "abc12345678",
       title: "One Dance",
-      artist: "Drake",
+      artist: "Unknown Artist",
       thumbnail: "https://thumbs.example/1.jpg",
       duration: 175,
     });
   });
 
-  it("resolveMetadataOnBrowser normalizes raw Piped metadata", async () => {
+  it("resolveMetadataOnBrowser normalizes raw Piped metadata without uploader-as-artist", async () => {
     vi.mocked(fetchPipedStreams).mockResolvedValue({
       title: "Young, Wild and Free (Official Music Video)",
       uploader: "SnoopDoggVEVO",
@@ -469,7 +468,7 @@ describe("browser-side metadata & related (Piped /streams)", () => {
     });
     const meta = await resolveMetadataOnBrowser("abc12345678");
     expect(meta!.title).toBe("Young, Wild and Free");
-    expect(meta!.artist).toBe("Snoop Dogg");
+    expect(meta!.artist).toBe("Unknown Artist");
   });
 
   it("resolveMetadataOnBrowser returns null for invalid id / missing data", async () => {
@@ -495,10 +494,10 @@ describe("browser-side metadata & related (Piped /streams)", () => {
     });
     const songs = await resolveRelatedOnBrowser("abc12345678", ["ccc33333333"]);
     expect(songs.map((s) => s.videoId)).toEqual(["aaa11111111", "bbb22222222"]);
-    expect(songs[0].artist).toBe("Art1");
+    expect(songs[0].artist).toBe("Unknown Artist");
   });
 
-  it("resolveRelatedOnBrowser normalizes radio titles and unwraps VEVO channels", async () => {
+  it("resolveRelatedOnBrowser normalizes radio titles without using uploader as canonical artist", async () => {
     vi.mocked(fetchPipedStreams).mockResolvedValue({
       title: "Seed",
       relatedStreams: [
@@ -508,7 +507,10 @@ describe("browser-side metadata & related (Piped /streams)", () => {
     });
     const songs = await resolveRelatedOnBrowser("abc12345678");
     expect(songs).toHaveLength(2);
-    expect(songs[0]).toMatchObject({ videoId: "abc11112222", title: "Young, Wild and Free", artist: "Snoop Dogg" });
+    // Title is cleaned; artist is NOT fabricated from uploader/channel.
+    // "KK - Aankhon Mein Teri" can be split from the title itself (explicit prefix),
+    // but uploader name alone must never become the artist.
+    expect(songs[0]).toMatchObject({ videoId: "abc11112222", title: "Young, Wild and Free", artist: "Unknown Artist" });
     expect(songs[1]).toMatchObject({ videoId: "abc33334444", title: "Aankhon Mein Teri", artist: "KK" });
     // Consistent with what search (normalizeSong) would produce for the same raw fields.
     const search = normalizeSong("abc11112222", "Young, Wild and Free (Official Music Video)", "SnoopDoggVEVO", "", 190);

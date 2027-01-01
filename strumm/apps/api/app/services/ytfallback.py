@@ -168,8 +168,11 @@ def ytdata_search(query: str, *, limit: int = 10) -> list[dict[str, Any]]:
         results.append({
             "videoId": vid,
             "title": title,
-            "artists": [{"name": channel}] if channel else [],
-            "artist": channel,
+            # Do NOT treat YouTube channel/uploader as canonical artist.
+            "artists": [],
+            "artist": "",
+            "uploaderName": channel,
+            "channelTitle": channel,
             "duration": "",
             "duration_seconds": 0,
             "thumbnails": [{"url": thumb_url}] if thumb_url else [],
@@ -237,8 +240,11 @@ def ytdlp_search(query: str, *, limit: int = 8) -> list[dict[str, Any]]:
         results.append({
             "videoId": vid,
             "title": title,
-            "artists": [{"name": channel}] if channel else [],
-            "artist": channel,
+            # Do NOT treat YouTube channel/uploader as canonical artist.
+            "artists": [],
+            "artist": "",
+            "uploaderName": channel,
+            "channelTitle": channel,
             "duration": _seconds_to_mmss(duration_seconds),
             "duration_seconds": duration_seconds,
             "thumbnails": [{"url": thumb_url}] if thumb_url else [],
@@ -298,8 +304,11 @@ def piped_search(query: str, *, limit: int = 10) -> list[dict[str, Any]]:
         results.append({
             "videoId": vid,
             "title": title,
-            "artists": [{"name": artist}] if artist else [],
-            "artist": artist,
+            # Do NOT treat YouTube channel/uploader as canonical artist.
+            "artists": [],
+            "artist": "",
+            "uploaderName": artist,
+            "channelTitle": artist,
             "duration": _seconds_to_mmss(duration_seconds),
             "duration_seconds": duration_seconds,
             "thumbnails": [{"url": thumb_url}] if thumb_url else [],
@@ -313,6 +322,17 @@ def piped_search(query: str, *, limit: int = 10) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 
+def _scraping_fallbacks_enabled() -> bool:
+    """yt-dlp/Piped scraping fallbacks are for local dev only by default."""
+    explicit = os.getenv("STRUMM_ENABLE_SCRAPING_FALLBACKS")
+    if explicit is not None:
+        return explicit.strip().lower() in {"1", "true", "yes", "on"}
+    # Default off on Hugging Face Spaces / hosted environments.
+    if os.getenv("SPACE_ID") or os.getenv("HF_SPACE_ID") or os.getenv("RENDER"):
+        return False
+    return True
+
+
 def search_fallback(query: str, *, limit: int = 10) -> list[dict[str, Any]]:
     """
     Try the secondary providers in order and return the first non-empty result.
@@ -324,6 +344,9 @@ def search_fallback(query: str, *, limit: int = 10) -> list[dict[str, Any]]:
     results = ytdata_search(query, limit=limit)
     if results:
         return results
+
+    if not _scraping_fallbacks_enabled():
+        return []
 
     results = piped_search(query, limit=limit)
     if results:

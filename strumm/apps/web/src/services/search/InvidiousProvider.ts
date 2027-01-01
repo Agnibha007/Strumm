@@ -242,10 +242,45 @@ export const invidiousProvider: SearchProvider = {
           : type === "channels" || type === "channel" ? "channel"
             : "all";
 
+    const results: SearchResults = { songs: [], albums: [], artists: [] };
+
+    // Preferred path for song discovery: canonical metadata (iTunes) +
+    // confidence-matched YouTube playback. Prevents YouTube uploader names
+    // from becoming canonical artists.
+    if (type === "all" || type === "video" || type === "videos") {
+      try {
+        const m = await proxyGet<any>(`/yt/music-search?q=${encodeURIComponent(q)}&type=song&limit=10&resolve_playback=true`, 14_000);
+        const items = m?.data?.items;
+        if (Array.isArray(items)) {
+          for (const item of items) {
+            const videoId = String(item?.videoId || "").trim();
+            const title = String(item?.title || "").trim();
+            if (!videoId || !title) continue; // unresolved playback => not playable
+            results.songs.push({
+              videoId,
+              title,
+              artist: String(item?.artist || "").trim() || "Unknown Artist",
+              thumbnail: String(item?.thumbnail || item?.artwork || "").trim(),
+              duration: Number(item?.duration || 0) || 0,
+              rawTitle: title,
+              rawChannel: String(item?.playback?.channelTitle || ""),
+            });
+          }
+        }
+      } catch (err) {
+        console.warn("InvidiousProvider music-search failed, falling back:", err);
+      }
+      // If canonical resolver returned playable matches, use them.
+      // Otherwise fall back to legacy search so users still get results.
+      if (results.songs.length > 0) {
+        if (type === "video" || type === "videos") return results;
+        // for "all", continue to fetch playlists/channels below
+      }
+    }
+
     const params = new URLSearchParams({ q, type: backendType });
     const data = await proxyGet<PipedSearchResponse>(`/yt/search?${params.toString()}`, 14_000);
 
-    const results: SearchResults = { songs: [], albums: [], artists: [] };
     if (data && Array.isArray(data.items)) {
       for (const item of data.items) {
         if (item.type === "stream" && (type === "all" || type === "video" || type === "videos")) {
@@ -257,6 +292,21 @@ export const invidiousProvider: SearchProvider = {
         } else if (item.type === "channel" && (type === "all" || type === "channel" || type === "channels")) {
           const artist = pipedChannelToArtist(item);
           if (artist) results.artists.push(artist);
+        } else if ((item as any).type === "song" && (type === "all" || type === "video" || type === "videos")) {
+          const it: any = item;
+          const videoId = String(it?.videoId || "").trim();
+          const title = String(it?.title || "").trim();
+          if (videoId && title) {
+            results.songs.push({
+              videoId,
+              title,
+              artist: String(it?.artist || "").trim() || "Unknown Artist",
+              thumbnail: String(it?.thumbnail || it?.artwork || "").trim(),
+              duration: Number(it?.duration || 0) || 0,
+              rawTitle: title,
+              rawChannel: String(it?.playback?.channelTitle || ""),
+            });
+          }
         }
       }
     }

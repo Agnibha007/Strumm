@@ -893,12 +893,23 @@ def normalize_song_display(item: dict) -> dict:
 
     if prefix:
         display_title = prefix[1]
-        base_artist = known or prefix[0]
+        # A confident "Artist - Title" prefix is the strongest signal.
+        # Do NOT let an uploader/channel name supplied as "known artist"
+        # override the explicitly parsed artist from the title.
+        known_is_uploader = bool(
+            known and channel and canonical_artist(known) == canonical_artist(channel)
+        )
+        base_artist = prefix[0] if known_is_uploader else (known or prefix[0])
     else:
         display_title = cleaned
-        inferred = _infer_artist(channel)
-        fallback = normalize_artist(existing) if existing else ""
-        base_artist = known or inferred or fallback
+        # Do not invent a canonical artist from a YouTube uploader/channel.
+        # Keep an explicit existing artist only when it was not derived from
+        # the uploader name; otherwise leave unresolved.
+        existing_is_uploader = bool(
+            existing and channel and canonical_artist(existing) == canonical_artist(channel)
+        )
+        fallback = "" if existing_is_uploader else (normalize_artist(existing) if existing else "")
+        base_artist = known or fallback
 
     display_artist = normalize_artist(base_artist or "Unknown Artist")
 

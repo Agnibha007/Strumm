@@ -77,12 +77,13 @@ def test_official_music_video_cleaned_from_bracket():
 
 
 def test_vevo_channel_inference_with_camel_split():
+    # Channel/uploader names must not become canonical artist metadata.
     out = normalize_song_display({
         "title": "Young, Wild and Free",
         "channel": "SnoopDoggVEVO",
     })
     assert out["title"] == "Young, Wild and Free"
-    assert out["artist"] == "Snoop Dogg"
+    assert out["artist"] == "Unknown Artist"
 
 
 def test_clean_song_display_title_handles_pipe_suffix_and_emoji():

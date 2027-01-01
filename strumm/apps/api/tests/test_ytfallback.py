@@ -98,8 +98,11 @@ class TestYtfallbackModule:
         r = results[0]
         assert r["videoId"] == "abc12345678"
         assert r["title"] == "My Song"
-        assert r["artists"] == [{"name": "The Artist"}]
-        assert r["artist"] == "The Artist"
+        # YouTube channel/uploader must NOT become canonical artist metadata.
+        assert r["artists"] == []
+        assert r["artist"] == ""
+        assert r["channelTitle"] == "The Artist"
+        assert r["uploaderName"] == "The Artist"
         assert r["thumbnails"] == [{"url": "https://img.example/med.jpg"}]
         assert r["duration_seconds"] == 0
         # request must include the api key
@@ -158,7 +161,11 @@ class TestYtfallbackModule:
         r = results[0]
         assert r["videoId"] == "ddJUK4Y1ZTrY"
         assert r["title"] == "Cool Track"
-        assert r["artists"] == [{"name": "Some Artist"}]
+        # Uploader/channel must not become canonical artist.
+        assert r["artists"] == []
+        assert r["artist"] == ""
+        assert r["uploaderName"] == "Some Artist"
+        assert r["channelTitle"] == "Some Artist"
         # prefer the largest thumbnail
         assert r["thumbnails"][0]["url"] == "https://a.example/big.jpg"
         assert r["duration_seconds"] == 278
@@ -296,8 +303,11 @@ class TestYtfallbackModule:
         r = results[0]
         assert r["videoId"] == "xpVfcZ0ZcFM"
         assert r["title"] == "God's Plan"
-        assert r["artists"] == [{"name": "Drake"}]
-        assert r["artist"] == "Drake"
+        # Uploader/channel must not become canonical artist.
+        assert r["artists"] == []
+        assert r["artist"] == ""
+        assert r["uploaderName"] == "Drake"
+        assert r["channelTitle"] == "Drake"
         assert r["duration_seconds"] == 357
         assert r["duration"] == "5:57"
         assert r["thumbnails"] == [{"url": "https://img.example/th.jpg"}]

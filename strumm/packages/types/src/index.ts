@@ -134,14 +134,44 @@ export interface SongMetadata {
   description?: string;
 }
 
+export interface CanonicalSongMetadata {
+  title: string;
+  artists: string[];
+  album?: string | null;
+  duration?: number;
+  artwork?: string | null;
+  metadataSource?: string;
+  metadataId?: string | null;
+  metadataConfidence?: number;
+}
+
+export interface PlaybackMetadata {
+  videoId?: string | null;
+  videoTitle?: string;
+  channelTitle?: string;
+  playbackSource?: string;
+  availability?: string;
+  playbackConfidence?: number;
+  status?: string;
+  match?: Record<string, unknown>;
+}
+
 export interface Song {
-  videoId: string; // primary music identifier
+  videoId: string; // primary playback identifier (YouTube video ID)
   title: string;
   artist: string;
+  artists?: string[];
+  album?: string | null;
+  artwork?: string | null;
   thumbnail: string;
   duration: number; // in seconds
   metadata?: SongMetadata;
-
+  /** Canonical music identity metadata (source of truth for display). */
+  canonical?: CanonicalSongMetadata;
+  /** Playback resolution metadata (separate from canonical identity). */
+  playback?: PlaybackMetadata;
+  metadataSource?: string;
+  metadataConfidence?: number;
 }
 
 export interface Playlist {

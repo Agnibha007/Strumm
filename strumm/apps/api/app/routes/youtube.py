@@ -27,6 +27,7 @@ import logging
 from typing import Any, Optional
 
 from fastapi import APIRouter, Query
+from fastapi.responses import JSONResponse
 
 from app.services.piped import piped_fetch_json_async
 from app.services.http_client import get_http_client
@@ -825,3 +826,106 @@ async def proxy_aytube_audio(video_id: str):
             "itag": str(getattr(result, "itag", "") or ""),
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# Canonical metadata + playback resolution (iTunes metadata, YouTube playback)
+# ---------------------------------------------------------------------------
+
+@router.get("/music-search")
+async def music_search(
+    q: str = Query(..., min_length=1, max_length=200),
+    limit: int = Query(8, ge=1, le=20),
+    resolve_playback: bool = Query(True),
+    storefront: str = Query("IN", min_length=2, max_length=5),
+):
+    """Search canonical song metadata (iTunes) and optionally resolve playback.
+
+    This endpoint separates canonical metadata from YouTube playback. Playback
+    videoIds are only attached when a candidate passes confidence matching.
+    """
+    query = q.strip()
+    if not query:
+        return {"success": True, "data": {"items": [], "source": "itunes"}}
+
+    try:
+        from app.services.music_resolver import search_music_with_playback
+        results = await search_music_with_playback(
+            query,
+            limit=limit,
+            resolve_playback=resolve_playback,
+            storefront=storefront.upper(),
+        )
+    except Exception as e:
+        logger.warning("music-search failed for %r: %s", query, e)
+        return JSONResponse(
+            status_code=503,
+            content={"success": False, "error": "Metadata resolution unavailable", "data": {"items": []}},
+        )
+
+    items = []
+    for t in results:
+        artists = t.get("artists") or ([t.get("artist")] if t.get("artist") else [])
+        artist_name = ", ".join([a for a in artists if a]) or "Unknown Artist"
+        items.append({
+            # Backward-compatible fields for existing clients.
+            "type": "song",
+            "videoId": t.get("videoId"),  # only when confidently matched
+            "title": t.get("title") or "Untitled",
+            "artist": artist_name,
+            "artists": [{"name": a} for a in artists] if artists else [],
+            "album": t.get("album"),
+            "duration": int(t.get("duration") or 0),
+            "thumbnail": t.get("artwork") or "",
+            "thumbnails": [{"url": t.get("artwork")}] if t.get("artwork") else [],
+            # Canonical metadata
+            "canonical": {
+                "title": t.get("title") or "",
+                "artists": artists,
+                "album": t.get("album"),
+                "duration": int(t.get("duration") or 0),
+                "artwork": t.get("artwork"),
+                "metadataSource": t.get("metadataSource"),
+                "metadataId": t.get("metadataId"),
+                "metadataConfidence": t.get("metadataConfidence", 0.0),
+            },
+            # Playback metadata (separate)
+            "playback": t.get("playback") or {
+                "videoId": t.get("videoId"),
+                "status": t.get("playbackStatus"),
+                "playbackConfidence": t.get("playbackConfidence", 0.0),
+            },
+            "playbackStatus": t.get("playbackStatus"),
+            "playbackConfidence": t.get("playbackConfidence", 0.0),
+        })
+
+    return {"success": True, "data": {"items": items, "nextpage": "", "source": "itunes"}}
+
+
+@router.get("/resolve-playback")
+async def resolve_playback(
+    title: str = Query(..., min_length=1, max_length=300),
+    artist: str = Query("", max_length=300),
+    duration: int = Query(0, ge=0, le=36000),
+    album: str = Query("", max_length=300),
+):
+    """Resolve a YouTube playback videoId for canonical song metadata.
+
+    Returns an unresolved result when no candidate passes confidence checks.
+    Never fabricates a videoId.
+    """
+    canonical = {
+        "title": title.strip(),
+        "artist": artist.strip(),
+        "artists": [artist.strip()] if artist.strip() else [],
+        "album": album.strip() or None,
+        "duration": duration,
+    }
+    try:
+        from app.services.music_resolver import resolve_playback_for_canonical
+        result = await resolve_playback_for_canonical(canonical)
+    except Exception as e:
+        logger.warning("resolve-playback failed for %r/%r: %s", title, artist, e)
+        return JSONResponse(status_code=503, content={"success": False, "error": "Playback resolution unavailable"})
+
+    return {"success": True, "data": {"canonical": canonical, "playback": result}}

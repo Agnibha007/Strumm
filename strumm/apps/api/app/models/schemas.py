@@ -15,6 +15,31 @@ class SongMetadata(BaseModel):
     audioUrl: Optional[str] = None
     audioVariants: Optional[Dict[str, str]] = None
 
+class CanonicalSongMetadata(BaseModel):
+    model_config = {"extra": "allow"}
+
+    title: str = ""
+    artists: List[str] = Field(default_factory=list)
+    album: Optional[str] = None
+    duration: Optional[int] = None
+    artwork: Optional[str] = None
+    metadataSource: Optional[str] = None
+    metadataId: Optional[str] = None
+    metadataConfidence: Optional[float] = None
+
+
+class PlaybackMetadata(BaseModel):
+    model_config = {"extra": "allow"}
+
+    videoId: Optional[str] = None
+    videoTitle: Optional[str] = None
+    channelTitle: Optional[str] = None
+    playbackSource: Optional[str] = None
+    availability: Optional[str] = None
+    playbackConfidence: Optional[float] = None
+    status: Optional[str] = None
+
+
 class SongSchema(BaseModel):
     model_config = {"extra": "allow"}
 
@@ -27,9 +52,16 @@ class SongSchema(BaseModel):
     videoId: Optional[str] = Field(None, description="YouTube video ID, primary music identifier")
     title: str
     artist: str
+    artists: Optional[List[str]] = None
+    album: Optional[str] = None
+    artwork: Optional[str] = None
     thumbnail: str
     duration: int = Field(..., description="Duration in seconds")
     metadata: Optional[SongMetadata] = None
+    canonical: Optional[CanonicalSongMetadata] = None
+    playback: Optional[PlaybackMetadata] = None
+    metadataSource: Optional[str] = None
+    metadataConfidence: Optional[float] = None
 
     @field_validator("videoId")
     @classmethod

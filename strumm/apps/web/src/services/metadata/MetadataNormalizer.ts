@@ -518,28 +518,10 @@ export function inferArtist(title: string, channelTitle: string): string {
     return prefix.artist;
   }
 
-  // --- Priority 2: Topic channels ---
-  const topicMatch = channelTitle.match(TOPIC_CHANNEL_PATTERN);
-  if (topicMatch) {
-    return topicMatch[1].trim();
-  }
-
-  // --- Priority 3: VEVO channels ---
-  const vevoMatch = channelTitle.match(VEVO_CHANNEL_PATTERN);
-  if (vevoMatch) {
-    return vevoMatch[1].trim().replace(/([a-z])([A-Z])/g, "$1 $2");
-  }
-
-  // --- Priority 4: Official Artist Channels ---
-  for (const pattern of OFFICIAL_CHANNEL_PATTERNS) {
-    const match = channelTitle.match(pattern);
-    if (match) {
-      return match[1].trim();
-    }
-  }
-
-  // --- Priority 5: Fall back to raw channelTitle ---
-  return channelTitle;
+  // Channel/uploader identity (Topic/VEVO/Official/raw channel) must NOT
+  // become canonical artist metadata. It may only be used as a weak signal
+  // during matching/validation, not as song identity.
+  return "";
 }
 
 /**
@@ -577,7 +559,9 @@ export function normalizeSong(
   const baseArtist = prefix ? prefix.artist : inferArtist(displayTitle, rawChannel);
 
   // 3. Apply artist-specific normalisation (strip Topic/VEVO/Official suffixes)
-  const displayArtist = normalizeArtist(baseArtist || "Unknown Artist");
+  // When canonical artist identification fails, use an explicit unresolved
+  // state rather than inventing one from the uploader/channel.
+  const displayArtist = baseArtist ? normalizeArtist(baseArtist) : "Unknown Artist";
 
   // 4. Build canonical forms (using ArtistNormalizer for artist-specific stripping)
   const canonicalTitleResult = canonicalString(displayTitle);

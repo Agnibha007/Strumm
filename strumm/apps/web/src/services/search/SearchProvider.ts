@@ -14,6 +14,9 @@ export interface SongResult {
   videoId: string;
   title: string;
   artist: string;
+  artists?: string[];
+  album?: string | null;
+  artwork?: string | null;
   thumbnail: string;
   duration: number; // seconds
 
@@ -28,6 +31,32 @@ export interface SongResult {
    * Undefined when the provider does not support normalisation.
    */
   rawChannel?: string;
+
+  /** Canonical music identity metadata (separate from playback). */
+  canonical?: {
+    title: string;
+    artists: string[];
+    album?: string | null;
+    duration?: number;
+    artwork?: string | null;
+    metadataSource?: string;
+    metadataId?: string | null;
+    metadataConfidence?: number;
+  };
+
+  /** Playback resolution metadata (separate from canonical identity). */
+  playback?: {
+    videoId?: string | null;
+    videoTitle?: string;
+    channelTitle?: string;
+    playbackSource?: string;
+    availability?: string;
+    playbackConfidence?: number;
+    status?: string;
+  };
+
+  metadataSource?: string;
+  metadataConfidence?: number;
 }
 
 export interface AlbumResult {
