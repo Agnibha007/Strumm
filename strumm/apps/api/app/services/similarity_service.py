@@ -32,6 +32,26 @@ USER_AGENT = "StrummMusicApp/1.0 (https://strumm.me; hello@strumm.me)"
 REQUEST_TIMEOUT = 4.5
 CACHE_TTL_SECONDS = 6 * 3600  # 6 hours
 
+
+def _lastfm_api_key() -> str:
+    return (os.getenv("LASTFM_API_KEY") or os.getenv("LAST_FM_API_KEY") or "").strip()
+
+
+async def _fetch_lastfm_json(params: dict[str, Any]) -> dict[str, Any] | None:
+    """Minimal Last.fm JSON fetcher (used only when LASTFM_API_KEY is set)."""
+    key = _lastfm_api_key()
+    if not key:
+        return None
+    query = {"api_key": key, "format": "json", **params}
+    try:
+        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}) as client:
+            resp = await client.get("https://ws.audioscrobbler.com/2.0/", params=query)
+            if resp.status_code != 200:
+                return None
+            return resp.json()
+    except Exception:
+        return None
+
 # ---------------------------------------------------------------------------
 # In-memory TTL cache for external metadata
 # ---------------------------------------------------------------------------

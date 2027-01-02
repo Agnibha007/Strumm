@@ -207,6 +207,7 @@ async def _search_server(query: str, type_: str) -> dict:
         return {"items": items, "nextpage": ""}
 
     # 1.5 Canonical iTunes metadata + playback matching (reliable on HF)
+    unresolved_canonical: list[dict[str, Any]] = []
     if type_ in ("song", "videos", "all"):
         try:
             from app.services.music_resolver import search_music_with_playback
@@ -214,21 +215,60 @@ async def _search_server(query: str, type_: str) -> dict:
             for t in resolved or []:
                 vid = str(t.get("videoId") or "").strip()
                 title = str(t.get("title") or "").strip()
-                if not vid or not title:
+                if not title:
                     continue
                 artist_name = str(t.get("artist") or "").strip()
+                if vid:
+                    items.append({
+                        "url": f"/watch?v={vid}",
+                        "type": "stream",
+                        "title": title,
+                        "thumbnail": t.get("artwork") or "",
+                        "uploaderName": (f"{artist_name} - Topic" if artist_name else ""),
+                        "artist": artist_name,
+                        "artists": [{"name": a} for a in (t.get("artists") or []) if a],
+                        "duration": int(t.get("duration") or 0),
+                    })
+                else:
+                    unresolved_canonical.append(t)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"canonical music resolver search failed for q={query!r}: {exc!s:.120}")
+
+    if items:
+        return {"items": items, "nextpage": ""}
+
+    # 1.6 Salvage: iTunes metadata found but playback matching failed
+    # (common when YTMusic is unreachable on HF and Piped/Data API are down).
+    # Use a plain fallback text search per track to get a playable videoId.
+    if unresolved_canonical:
+        try:
+            from app.services.ytfallback import search_fallback
+            for t in unresolved_canonical[:3]:
+                title = str(t.get("title") or "").strip()
+                artist_name = str(t.get("artist") or (t.get("artists") or [None])[0] or "").strip()
+                if not title:
+                    continue
+                q_track = f"{artist_name} {title}".strip()
+                candidates = await asyncio.to_thread(search_fallback, q_track, limit=3)
+                vid = ""
+                for c in candidates or []:
+                    vid = str((c or {}).get("videoId") or "").strip()
+                    if vid:
+                        break
+                if not vid:
+                    continue
                 items.append({
                     "url": f"/watch?v={vid}",
                     "type": "stream",
                     "title": title,
-                    "thumbnail": t.get("artwork") or "",
+                    "thumbnail": t.get("artwork") or ((candidates[0].get("thumbnails") or [{}])[0].get("url") if candidates else ""),
                     "uploaderName": (f"{artist_name} - Topic" if artist_name else ""),
                     "artist": artist_name,
                     "artists": [{"name": a} for a in (t.get("artists") or []) if a],
                     "duration": int(t.get("duration") or 0),
                 })
         except Exception as exc:  # noqa: BLE001
-            logger.warning(f"canonical music resolver search failed for q={query!r}: {exc!s:.120}")
+            logger.warning(f"canonical salvage search failed for q={query!r}: {exc!s:.120}")
 
     if items:
         return {"items": items, "nextpage": ""}
@@ -275,7 +315,13 @@ async def proxy_search(
     async def _load():
         return await _search_server(q.strip(), type_)
 
-    payload = await _singleflight(ck, _load)
+    try:
+        payload = await asyncio.wait_for(_singleflight(ck, _load), timeout=12.0)
+    except asyncio.TimeoutError:
+        logger.warning("yt search timed out for q=%r type=%s", q, type_)
+        payload = {"items": [], "nextpage": ""}
+        return {"success": True, "data": payload}
+
     # Cache even empty results briefly to avoid miss storms on bad upstreams.
     cache_search(ck, payload)
     return {"success": True, "data": payload}
@@ -936,12 +982,18 @@ async def music_search(
 
     try:
         from app.services.music_resolver import search_music_with_playback
-        results = await search_music_with_playback(
-            query,
-            limit=limit,
-            resolve_playback=resolve_playback,
-            storefront=storefront.upper(),
+        results = await asyncio.wait_for(
+            search_music_with_playback(
+                query,
+                limit=limit,
+                resolve_playback=resolve_playback,
+                storefront=storefront.upper(),
+            ),
+            timeout=12.0,
         )
+    except asyncio.TimeoutError:
+        logger.warning("music-search timed out for %r", query)
+        return {"success": True, "data": {"items": [], "nextpage": "", "source": "itunes"}}
     except Exception as e:
         logger.warning("music-search failed for %r: %s", query, e)
         return JSONResponse(
@@ -984,6 +1036,44 @@ async def music_search(
             "playbackStatus": t.get("playbackStatus"),
             "playbackConfidence": t.get("playbackConfidence", 0.0),
         })
+
+    # Salvage unresolved playback IDs so search still returns playable results
+    # when YTMusic is flaky/unreachable and strict matching couldn't confirm.
+    if resolve_playback:
+        unresolved = [it for it in items if not str(it.get("videoId") or "").strip()]
+        if unresolved:
+            try:
+                from app.services.ytfallback import search_fallback
+                for it in unresolved[:3]:
+                    artist = str(it.get("artist") or "").strip()
+                    title = str(it.get("title") or "").strip()
+                    if not title:
+                        continue
+                    q_track = f"{artist} {title}".strip()
+                    candidates = await asyncio.to_thread(search_fallback, q_track, limit=3)
+                    vid = ""
+                    picked = None
+                    for c in candidates or []:
+                        vid = str((c or {}).get("videoId") or "").strip()
+                        if vid:
+                            picked = c
+                            break
+                    if not vid:
+                        continue
+                    it["videoId"] = vid
+                    it["playbackStatus"] = "fallback_search"
+                    it["playbackConfidence"] = 0.5
+                    it["playback"] = {
+                        "videoId": vid,
+                        "videoTitle": (picked or {}).get("title"),
+                        "channelTitle": (picked or {}).get("uploaderName") or (picked or {}).get("channelTitle"),
+                        "playbackSource": "fallback_search",
+                        "playbackConfidence": 0.5,
+                        "status": "fallback_search",
+                        "match": None,
+                    }
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("music-search salvage failed for %r: %s", query, exc)
 
     return {"success": True, "data": {"items": items, "nextpage": "", "source": "itunes"}}
 
