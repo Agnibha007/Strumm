@@ -266,8 +266,8 @@ export default function PublicProfileClient({ params }: { params: Promise<{ user
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center text-center max-w-md mx-auto p-6 gap-4">
         <ShieldAlert className="w-12 h-12 text-primary opacity-50" />
-        <h3 className="font-editorial text-2xl text-text font-bold">Passport Not Found</h3>
-        <p className="text-sm text-muted">{error || "The requested user handle does not exist on Strumm or is set to private."}</p>
+        <h1 className="font-editorial text-2xl text-text font-bold">Profile not found</h1>
+        <p className="text-sm text-muted">This Strumm profile doesn&apos;t exist or may be private.</p>
       </div>
     );
   }

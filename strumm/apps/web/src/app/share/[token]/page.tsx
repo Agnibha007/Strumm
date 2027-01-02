@@ -101,8 +101,8 @@ export default function SharePage({ params }: SharePageProps) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center text-center p-6 space-y-4">
         <ShieldAlert className="w-12 h-12 text-primary mx-auto" />
-        <h3 className="font-editorial text-2xl text-text font-bold">Failed to Load Content</h3>
-        <p className="text-sm text-muted max-w-sm mx-auto">{error || "This shared link is no longer valid."}</p>
+        <h1 className="font-editorial text-2xl text-text font-bold">This link isn&apos;t available</h1>
+        <p className="text-sm text-muted max-w-sm mx-auto">This shared link may have expired or doesn&apos;t exist.</p>
         <button
           onClick={() => router.push("/")}
           className="px-4 py-2 bg-surface-elevated hover:bg-surface border border-border text-text text-xs font-semibold rounded-lg transition cursor-pointer"

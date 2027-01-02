@@ -95,9 +95,9 @@ export default function SongDetailClient({ params }: SongPageProps) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center text-center p-6 space-y-4">
         <ShieldAlert className="w-12 h-12 text-primary mx-auto" />
-        <h3 className="font-editorial text-2xl text-text font-bold">Track Unavailable</h3>
+        <h1 className="font-editorial text-2xl text-text font-bold">Track unavailable</h1>
         <p className="text-sm text-muted max-w-sm mx-auto">
-          {error || "This track could not be loaded."}
+          We couldn&apos;t load this track right now. It may be unavailable or temporarily unreachable.
         </p>
         <button
           onClick={() => router.push("/")}

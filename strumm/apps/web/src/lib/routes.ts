@@ -32,6 +32,7 @@ const PUBLIC_EXACT_ROUTES = new Set([
   "/maintenance",
   "/offline",
   "/downloads",
+  "/download",
   "/podcasts",
   // Error pages must be reachable without auth.
   "/401",

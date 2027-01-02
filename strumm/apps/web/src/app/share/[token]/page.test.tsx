@@ -127,7 +127,7 @@ describe("shared link playback for a signed-out visitor", () => {
 
     await renderShare();
 
-    await screen.findByText("Failed to Load Content");
-    expect(screen.getByText("Shared content not found.")).toBeTruthy();
+    await screen.findByText("This link isn't available");
+    expect(screen.getByText("This shared link may have expired or doesn't exist.")).toBeTruthy();
   });
 });
