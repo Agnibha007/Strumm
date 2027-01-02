@@ -21,12 +21,28 @@ def _reset_provider_state():
     """Clean Piped circuit-breaker state and the stream-resolution cache so
     one test's cooldowns / cached payloads never leak into the next."""
     from app.services.piped import reset_health
-    from app.services.cache import _stream_cache
+    from app.services.cache import _stream_cache, _search_cache, _artist_cache, _album_cache
     reset_health()
     _stream_cache.clear()
+    _search_cache.clear()
+    _artist_cache.clear()
+    _album_cache.clear()
+    try:
+        from app.routes import youtube
+        youtube._INFLIGHT.clear()
+    except Exception:
+        pass
     yield
     reset_health()
     _stream_cache.clear()
+    _search_cache.clear()
+    _artist_cache.clear()
+    _album_cache.clear()
+    try:
+        from app.routes import youtube
+        youtube._INFLIGHT.clear()
+    except Exception:
+        pass
 
 
 def _patch_piped_client(monkeypatch, side_effect):
