@@ -52,7 +52,7 @@ const quietButton = "border border-[#2a2b2c] px-4 py-3 text-xs tracking-[0.2em] 
 
 export default function Landing() {
   return (
-    <div className="-mx-4 md:-mx-8 -mt-6 md:-mt-8 bg-[#101112] text-[#e6e4df] [font-family:'JetBrains_Mono',ui-monospace,Consolas,monospace] [background-image:linear-gradient(90deg,#1b1c1d_1px,transparent_1px)] [background-size:96px_100%]">
+    <div className="overflow-x-hidden bg-[#101112] text-[#e6e4df] [font-family:'JetBrains_Mono',ui-monospace,Consolas,monospace] [background-image:linear-gradient(90deg,#1b1c1d_1px,transparent_1px)] [background-size:96px_100%]">
       <CursorTrail />
 
       <div className="px-5 pt-16 sm:px-16 sm:pt-24">
