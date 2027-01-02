@@ -32,9 +32,43 @@ from fastapi.responses import JSONResponse
 from app.services.piped import piped_fetch_json_async
 from app.services.http_client import get_http_client
 from app.services.security import sanitize_youtube_id
+from app.services.cache import (
+    cache_key,
+    get_cached_search,
+    cache_search,
+    get_cached_artist,
+    cache_artist,
+    get_cached_album,
+    cache_album,
+    get_cached_stream,
+    cache_stream,
+)
 
 logger = logging.getLogger("strumm-youtube-proxy")
 router = APIRouter(prefix="/yt", tags=["youtube"])
+
+# In-flight dedupe: concurrent identical requests share one upstream task.
+_INFLIGHT: dict[str, asyncio.Future] = {}
+
+
+async def _singleflight(key: str, fn):
+    existing = _INFLIGHT.get(key)
+    if existing is not None and not existing.done():
+        return await asyncio.shield(existing)
+    loop = asyncio.get_running_loop()
+    fut: asyncio.Future = loop.create_future()
+    _INFLIGHT[key] = fut
+    try:
+        result = await fn()
+        fut.set_result(result)
+        return result
+    except Exception as exc:
+        if not fut.done():
+            fut.set_exception(exc)
+        raise
+    finally:
+        if _INFLIGHT.get(key) is fut:
+            _INFLIGHT.pop(key, None)
 
 
 # ---------------------------------------------------------------------------
@@ -232,7 +266,18 @@ async def proxy_search(
 ):
     """Search YouTube Music (Piped-compatible ``items`` payload)."""
     type_ = type if type in ("song", "playlist", "channel", "all", "videos") else "all"
-    payload = await _search_server(q, type_)
+    q_norm = " ".join(q.strip().lower().split())
+    ck = cache_key("ytsearch", q_norm, type_)
+    cached = get_cached_search(ck)
+    if cached is not None:
+        return {"success": True, "data": cached}
+
+    async def _load():
+        return await _search_server(q.strip(), type_)
+
+    payload = await _singleflight(ck, _load)
+    # Cache even empty results briefly to avoid miss storms on bad upstreams.
+    cache_search(ck, payload)
     return {"success": True, "data": payload}
 
 
@@ -252,6 +297,10 @@ async def proxy_playlist(playlist_id: str):
     pid = playlist_id.strip()
     if not pid:
         return {"success": True, "data": {"name": "", "relatedStreams": [], "videos": 0, "nextpage": ""}}
+    ck = cache_key("ytplaylist", pid)
+    cached = get_cached_search(ck)
+    if cached is not None:
+        return {"success": True, "data": cached}
 
     # 1. ytmusicapi full playlist fetch.
     related: list[dict] = []
@@ -283,10 +332,9 @@ async def proxy_playlist(playlist_id: str):
                     "duration": int(t.get("duration_seconds") or 0),
                 })
             if related:
-                return {
-                    "success": True,
-                    "data": {"name": name, "relatedStreams": related, "videos": len(related), "nextpage": ""},
-                }
+                data = {"name": name, "relatedStreams": related, "videos": len(related), "nextpage": ""}
+                cache_search(ck, data)
+                return {"success": True, "data": data}
     except Exception as exc:  # noqa: BLE001 — fall back to Piped
         logger.warning(f"ytmusic get_playlist failed for {pid}: {exc!s:.120}")
 
@@ -313,20 +361,21 @@ async def proxy_playlist(playlist_id: str):
                     "uploaderName": str(v.get("uploaderName") or "Unknown Artist"),
                     "duration": int(v.get("duration") or 0),
                 })
-            return {
-                "success": True,
-                "data": {
-                    "name": str(payload.get("name") or "Playlist"),
-                    "relatedStreams": related,
-                    "videos": len(related),
-                    "nextpage": "",
-                },
+            data = {
+                "name": str(payload.get("name") or "Playlist"),
+                "relatedStreams": related,
+                "videos": len(related),
+                "nextpage": "",
             }
+            cache_search(ck, data)
+            return {"success": True, "data": data}
         logger.debug(f"Piped playlist fallback failed for {pid}")
     except Exception as exc:  # noqa: BLE001
         logger.warning(f"Piped playlist {pid} failed: {exc!s:.120}")
 
-    return {"success": True, "data": {"name": "Playlist", "relatedStreams": [], "videos": 0, "nextpage": ""}}
+    data = {"name": "Playlist", "relatedStreams": [], "videos": 0, "nextpage": ""}
+    cache_search(ck, data)
+    return {"success": True, "data": data}
 
 
 # ---------------------------------------------------------------------------

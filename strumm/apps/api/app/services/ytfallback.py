@@ -36,11 +36,60 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from typing import Any, Optional
 
 import requests
 
 logger = logging.getLogger("strumm-ytfallback")
+
+# ---------------------------------------------------------------------------
+# YouTube Data API quota/rate-limit circuit breaker
+# ---------------------------------------------------------------------------
+# Daily quota exhaustion (the common case on HF Spaces) makes every search.list
+# call return 429 until quota resets. Without a cooldown we hammer the API and
+# add latency for no benefit. This is process-local (fine for single HF container).
+_YT_DATA_BLOCKED_UNTIL = 0.0
+_YT_DATA_BLOCK_REASON = ""
+_YT_DATA_BLOCK_LOGGED_UNTIL = 0.0
+
+
+def _ytdata_blocked() -> bool:
+    return time.time() < _YT_DATA_BLOCKED_UNTIL
+
+
+def _block_ytdata(seconds: float, reason: str) -> None:
+    global _YT_DATA_BLOCKED_UNTIL, _YT_DATA_BLOCK_REASON, _YT_DATA_BLOCK_LOGGED_UNTIL
+    now = time.time()
+    until = now + max(60.0, seconds)
+    if until > _YT_DATA_BLOCKED_UNTIL:
+        _YT_DATA_BLOCKED_UNTIL = until
+        _YT_DATA_BLOCK_REASON = reason
+    if now >= _YT_DATA_BLOCK_LOGGED_UNTIL:
+        _YT_DATA_BLOCK_LOGGED_UNTIL = _YT_DATA_BLOCKED_UNTIL
+        logger.warning(
+            "YouTube Data API blocked for %.0fs (%s)",
+            max(0.0, _YT_DATA_BLOCKED_UNTIL - now),
+            reason,
+        )
+
+
+def _is_quota_exhausted(status_code: int, body: str) -> bool:
+    text = (body or "").lower()
+    quota_markers = (
+        "quotaexceeded",
+        "dailylimitexceeded",
+        "usagelimitsexceeded",
+        "ratelimitexceeded",
+        "quota exceeded",
+        "daily limit exceeded",
+        "limit 'search queries per day'",
+    )
+    if status_code == 429:
+        return any(m in text for m in quota_markers) or "quota" in text
+    if status_code == 403:
+        return any(m in text for m in quota_markers)
+    return False
 
 # Google Cloud API key with "YouTube Data API v3" enabled (same key the
 # downstream web app uses for its own search provider).
@@ -116,6 +165,8 @@ def ytdata_search(query: str, *, limit: int = 10) -> list[dict[str, Any]]:
     """
     if not _ytdata_enabled():
         return []
+    if _ytdata_blocked():
+        return []
 
     params = {
         "part": "snippet",
@@ -129,11 +180,30 @@ def ytdata_search(query: str, *, limit: int = 10) -> list[dict[str, Any]]:
         resp = requests.get(
             YT_API_SEARCH, params=params, timeout=YT_DATA_TIMEOUT
         )
+        if _is_quota_exhausted(resp.status_code, resp.text[:500]):
+            # Daily quota exhaustion: block for a long window so we don't burn
+            # latency/logs on doomed calls. Short transient 429s get a shorter block.
+            daily = "per day" in (resp.text or "").lower() or "dailylimit" in (resp.text or "").lower()
+            _block_ytdata(6 * 3600 if daily else 30 * 60, f"HTTP {resp.status_code} quota/rate limit")
+            logger.warning(
+                "YouTube Data API quota/rate-limited (HTTP %s) for q=%r — %s",
+                resp.status_code,
+                query,
+                resp.text[:160],
+            )
+            return []
         if resp.status_code == 403:
             logger.warning(
                 f"YouTube Data API auth/quota error (403) for q={query!r} "
                 f"— {resp.text[:160]}"
             )
+            _block_ytdata(30 * 60, "HTTP 403")
+            return []
+        if resp.status_code == 429:
+            logger.warning(
+                f"YouTube Data API HTTP 429 for q={query!r} — {resp.text[:160]}"
+            )
+            _block_ytdata(15 * 60, "HTTP 429")
             return []
         if resp.status_code != 200:
             logger.warning(

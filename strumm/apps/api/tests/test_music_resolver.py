@@ -84,12 +84,17 @@ def test_matcher_preserves_live_when_requested():
 
 @pytest.mark.asyncio
 async def test_resolve_playback_does_not_attach_low_confidence(monkeypatch):
-    # Fake ytdata_search to return bad candidates
+    # Fake all candidate sources to return bad/unusable candidates.
     from app.services import music_resolver
+    from app.services import ytfallback
 
     monkeypatch.setattr(music_resolver, "ytdata_search", lambda q, limit=6: [
         {"videoId": "badbadbad11", "title": "completely unrelated", "uploaderName": "x", "duration_seconds": 10, "thumbnails": []}
     ])
+    async def _no_ytmusic(*args, **kwargs):
+        return [{"videoId": "badbadbad22", "title": "nope", "artists": [{"name": "nobody"}], "duration_seconds": 10, "thumbnails": []}]
+    monkeypatch.setattr("app.services.ytmusic.search", lambda *a, **k: [{"videoId": "badbadbad22", "title": "nope", "artists": [{"name": "nobody"}], "duration_seconds": 10, "thumbnails": []}])
+    monkeypatch.setattr(ytfallback, "search_fallback", lambda *a, **k: [])
     res = await resolve_playback_for_canonical({"title": "Blinding Lights", "artists": ["The Weeknd"], "duration": 200})
     assert res["videoId"] is None
     assert res["status"] == "unresolved"
