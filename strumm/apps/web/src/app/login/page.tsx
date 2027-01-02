@@ -36,11 +36,12 @@ export default function LoginPage() {
         <span className="font-editorial text-2xl font-bold tracking-[-0.04em] text-text">
           strumm
         </span>
-        <span className="text-xs text-muted">Where your music lives.</span>
+        <p className="text-xs text-muted">Where your music lives.</p>
       </header>
 
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">
+          <h1 className="sr-only">Sign in to Strumm</h1>
           <AuthSystem />
         </div>
       </main>

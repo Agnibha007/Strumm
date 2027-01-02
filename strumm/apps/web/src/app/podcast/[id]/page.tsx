@@ -33,8 +33,9 @@ export async function generateMetadata({ params }: PodcastEpisodePageProps): Pro
 
   if (!data) {
     return {
-      title: "Podcast Episode | Strumm",
+      title: "Podcast Episode",
       description: "Listen to this podcast episode on Strumm.",
+      robots: { index: false, follow: true },
       openGraph: {
         title: "Podcast Episode | Strumm",
         description: "Listen to this podcast episode on Strumm.",

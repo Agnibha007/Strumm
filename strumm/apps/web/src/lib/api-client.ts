@@ -82,7 +82,8 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   // an authenticated user. Public endpoints must not trigger login/session churn.
   if (response.status === 401) {
     const store = await import("web/store/useAuthStore");
-    const hadSession = !!effectiveToken || !!store.useAuthStore.getState().user;
+    const storeState = store.useAuthStore.getState();
+    const hadSession = !!effectiveToken || !!storeState.token;
     if (hadSession) {
       const refresh = await store.refreshSession();
       if (refresh.ok) {

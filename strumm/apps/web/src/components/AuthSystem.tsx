@@ -376,7 +376,7 @@ export default function AuthSystem() {
             className="space-y-5"
           >
             <div className="text-center mb-4">
-              <h3 className="font-editorial text-xl text-text leading-tight font-bold">Welcome Back.</h3>
+              <h1 className="font-editorial text-xl text-text leading-tight font-bold">Welcome Back.</h1>
               <p className="text-[11px] text-muted mt-1 leading-snug">Return to your music universe.</p>
             </div>
 
@@ -416,6 +416,8 @@ export default function AuthSystem() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      title={showPassword ? "Hide password" : "Show password"}
                       className="absolute right-3 top-3 text-muted hover:text-text transition focus:outline-none"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -567,7 +569,7 @@ export default function AuthSystem() {
             className="space-y-5"
           >
             <div className="text-center mb-4">
-              <h3 className="font-editorial text-xl text-text leading-tight font-bold">Create your space.</h3>
+              <h1 className="font-editorial text-xl text-text leading-tight font-bold">Create your space.</h1>
               <p className="text-[11px] text-muted mt-1 leading-snug">Register your music passport to start listening.</p>
             </div>
 
@@ -640,6 +642,8 @@ export default function AuthSystem() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    title={showPassword ? "Hide password" : "Show password"}
                     className="absolute right-3 top-2 text-muted hover:text-text transition focus:outline-none"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -742,7 +746,7 @@ export default function AuthSystem() {
             className="space-y-5"
           >
             <div className="text-center mb-4">
-              <h3 className="font-editorial text-xl text-text leading-tight font-bold">Input Passcode</h3>
+              <h1 className="font-editorial text-xl text-text leading-tight font-bold">Input Passcode</h1>
               <p className="text-[11px] text-muted mt-1 leading-snug">
                 Enter the 6-digit code sent to <strong className="text-text">{email}</strong>.
               </p>

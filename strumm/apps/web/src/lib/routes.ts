@@ -32,6 +32,12 @@ const PUBLIC_EXACT_ROUTES = new Set([
   "/maintenance",
   "/offline",
   "/downloads",
+  "/podcasts",
+  // Error pages must be reachable without auth.
+  "/401",
+  "/403",
+  "/429",
+  "/503",
 ]);
 
 /**
@@ -43,6 +49,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/share/",
   "/song/",
   "/podcast/",
+  "/podcasts/",
+  "/playlist/",
   // OAuth handoff pages for the Android app: /auth/native-start (opens Google
   // in the browser), /auth/native-callback (mints the one-time handoff code)
   // and /auth/native-redeem (exchanges it inside the app). All three are

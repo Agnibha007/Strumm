@@ -21,11 +21,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       const thumbnail = song.thumbnail;
 
       return {
-        title: `${title} — ${artist} | Strumm`,
+        title: `${title} — ${artist}`,
         description: `Listen to "${title}" by ${artist} on Strumm — a free-to-use music discovery app.`,
         alternates: { canonical: canonicalUrl },
         openGraph: {
-          title: `${title} — ${artist} | Strumm`,
+          title: `${title} — ${artist}`,
           description: `Listen to "${title}" by ${artist} on Strumm.`,
           url: canonicalUrl,
           images: thumbnail ? [{ url: thumbnail, width: 480, height: 360 }] : [],
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         },
         twitter: {
           card: "summary_large_image",
-          title: `${title} — ${artist} | Strumm`,
+          title: `${title} — ${artist}`,
           description: `Listen to "${title}" by ${artist} on Strumm.`,
           images: thumbnail ? [thumbnail] : [],
         },
@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   }
 
   return {
-    title: `Song | Strumm`,
+    title: "Song",
     description: "Listen to music on Strumm — a free-to-use music discovery app.",
     alternates: { canonical: canonicalUrl },
   };
