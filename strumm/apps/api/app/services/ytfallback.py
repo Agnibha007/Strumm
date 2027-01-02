@@ -345,7 +345,11 @@ def search_fallback(query: str, *, limit: int = 10) -> list[dict[str, Any]]:
     if results:
         return results
 
-    if not _scraping_fallbacks_enabled():
+    # If scraping fallbacks are disabled by environment policy, still try them
+    # when the primary Data API is configured but unavailable (e.g. quota
+    # exceeded) so search doesn't go completely dark.
+    allow_scraping = _scraping_fallbacks_enabled() or bool(YOUTUBE_API_KEY)
+    if not allow_scraping:
         return []
 
     results = piped_search(query, limit=limit)

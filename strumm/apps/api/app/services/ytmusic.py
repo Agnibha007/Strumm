@@ -1024,7 +1024,29 @@ _manager: YTMusicManager = YTMusicManager()
 # Backward-compatible public API
 # ---------------------------------------------------------------------------
 
-def search_ytmusic_safe(q: str, filter: Optional[str] = None) -> list:
+def search(q: str, filter: Optional[str] = None, limit: int = 20) -> list:
+    """
+    Search YouTube Music (convenience wrapper).
+
+    Accepts the same positional style used by playback resolution
+    (query, filter, limit) and returns a plain list.
+    """
+    try:
+        kwargs: dict[str, Any] = {}
+        if filter:
+            kwargs["filter"] = filter
+        if limit:
+            kwargs["limit"] = limit
+        result = _manager.call("search", q, **kwargs)
+        return result or []
+    except YTMusicUnreachableError:
+        return []
+    except Exception as exc:
+        logger.error(f"search fatal: {type(exc).__name__}: {exc!s:.200}")
+        return []
+
+
+def search_ytmusic_safe(q: str, filter: Optional[str] = None, limit: int = 20) -> list:
     """
     Search YouTube Music with full resilience (backward-compatible).
 
@@ -1036,12 +1058,17 @@ def search_ytmusic_safe(q: str, filter: Optional[str] = None) -> list:
     Args:
         q: Search query string.
         filter: Optional category filter ('songs', 'albums', 'artists', etc.).
+        limit: Max results to request from YouTube Music.
 
     Returns:
         List of search results, or empty list on failure / unreachable.
     """
     try:
-        kwargs = {"filter": filter} if filter else {}
+        kwargs: dict[str, Any] = {}
+        if filter:
+            kwargs["filter"] = filter
+        if limit:
+            kwargs["limit"] = limit
         result = _manager.call("search", q, **kwargs)
         return result or []
     except YTMusicUnreachableError:
