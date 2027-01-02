@@ -26,6 +26,11 @@ describe("isPublicRoute", () => {
     "/maintenance",
     "/offline",
     "/downloads",
+    "/podcasts",
+    "/401",
+    "/403",
+    "/429",
+    "/503",
   ])("allows a signed-out visitor to load public route %s", (path) => {
     expect(isPublicRoute(path)).toBe(true);
   });
@@ -34,6 +39,8 @@ describe("isPublicRoute", () => {
     "/share/abc123",
     "/song/dQw4w9WgXcQ",
     "/podcast/xyz",
+    "/podcasts/show/abc",
+    "/playlist/abc",
     "/public/agnibha",
   ])("keeps the share target %s open to guests", (path) => {
     expect(isPublicRoute(path)).toBe(true);
@@ -43,9 +50,6 @@ describe("isPublicRoute", () => {
     "/",
     "/search",
     "/playlists",
-    "/playlist/abc",
-    "/podcasts",
-    "/podcasts/show/abc",
     "/profile",
     "/settings",
     "/rooms/abc",
