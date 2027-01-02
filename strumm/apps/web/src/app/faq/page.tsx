@@ -117,11 +117,11 @@ export default async function FAQPage() {
             </details>
           ))}
         </div>
-      </main>
+      </section>
       <footer className="mt-10 text-center">
         <p className="text-sm text-muted">Still have questions? <Link href="/contact" className="text-primary hover:underline">Contact us</Link></p>
       </footer>
-    </section>
+    </main>
     </>
   );
 }
