@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 import JsonLd from "web/components/JsonLd";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: "About",
@@ -52,7 +52,7 @@ export default async function AboutPage() {
         }}
       />
 
-    <article className="max-w-4xl py-8 sm:py-12 px-4 md:px-0 soft-enter">
+    <main className="max-w-4xl py-8 sm:py-12 px-4 md:px-0 soft-enter">
       <header className="reform-panel p-6 sm:p-8 mb-8">
         <span className="reform-chip mb-3">About</span>
         <h1 className="reform-heading-xl text-text mb-4">Where your <span className="text-primary">music</span> lives.</h1>
@@ -73,7 +73,7 @@ export default async function AboutPage() {
           ))}
         </div>
       </section>
-    </article>
+    </main>
     </>
   );
 }

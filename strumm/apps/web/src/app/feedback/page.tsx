@@ -146,7 +146,7 @@ export default function FeedbackPage() {
   }
 
   return (
-    <div className="space-y-10 max-w-4xl pb-10 soft-enter">
+    <main className="space-y-10 max-w-4xl pb-10 soft-enter">
       {/* Header */}
       <div>
         <span className="reform-chip">
@@ -397,6 +397,6 @@ export default function FeedbackPage() {
           Contact
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

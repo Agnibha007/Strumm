@@ -251,7 +251,7 @@ export default function StatusClient() {
   };
 
   return (
-    <div className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
+    <main className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
       <span className="reform-chip mb-3">
         System
       </span>
@@ -352,6 +352,6 @@ export default function StatusClient() {
           </a>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

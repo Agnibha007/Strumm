@@ -4,7 +4,7 @@ import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 import JsonLd from "web/components/JsonLd";
 
 const BACKEND_URL = "https://agnibha07-strumm.hf.space";
-const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000");
 
 interface PodcastShowData {
   show: {

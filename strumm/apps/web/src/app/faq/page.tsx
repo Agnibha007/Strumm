@@ -3,7 +3,7 @@ import Link from "next/link";
 import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 import JsonLd from "web/components/JsonLd";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -98,7 +98,7 @@ export default async function FAQPage() {
           })),
         }}
       />
-      <section aria-label="Frequently asked questions" className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
+      <main aria-label="Frequently asked questions" className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
       <header>
         <span className="reform-chip mb-3">Support</span>
         <h1 className="text-4xl font-editorial text-text font-bold tracking-tight mb-8">Frequently Asked Questions</h1>
@@ -117,7 +117,7 @@ export default async function FAQPage() {
             </details>
           ))}
         </div>
-      </section>
+      </main>
       <footer className="mt-10 text-center">
         <p className="text-sm text-muted">Still have questions? <Link href="/contact" className="text-primary hover:underline">Contact us</Link></p>
       </footer>

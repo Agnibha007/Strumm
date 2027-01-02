@@ -93,7 +93,7 @@ export default async function PodcastEpisodePage({ params }: PodcastEpisodePageP
             "@context": "https://schema.org",
             "@type": "PodcastEpisode",
             name: data.episode.title || episodeTitle,
-            url: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/podcast/${id}`,
+            url: `${process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000")}/podcast/${id}`,
             description: data.episode.description
               ? data.episode.description.replace(/<[^>]*>/g, "").slice(0, 500)
               : `Listen to ${episodeTitle} from ${showTitle} on Strumm.`,

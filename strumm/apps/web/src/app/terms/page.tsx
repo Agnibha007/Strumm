@@ -3,7 +3,7 @@ import Link from "next/link";
 import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 import JsonLd from "web/components/JsonLd";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -151,7 +151,7 @@ export default async function TermsPage() {
           isPartOf: { "@id": `${appUrl}#website` },
         }}
       />
-      <div className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
+      <main className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
       <div className="mb-10">
         <span className="reform-chip mb-3">Legal</span>
         <h1 className="text-4xl font-editorial text-text font-bold tracking-tight">Terms of Service</h1>
@@ -178,7 +178,7 @@ export default async function TermsPage() {
         <span className="mx-3 text-muted">·</span>
         <Link href="/dmca" className="text-sm text-primary hover:underline">DMCA Policy</Link>
       </div>
-    </div>
+    </main>
     </>
   );
 }

@@ -18,7 +18,7 @@ export default async function CreditsPage() {
         { name: "Home", href: "/" },
         { name: "Credits", href: "/credits" },
       ]} />
-    <div className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
+    <main className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
       <span className="reform-chip mb-3">Acknowledgments</span>
       <h1 className="text-4xl font-editorial text-text font-bold tracking-tight mb-8">Credits</h1>
       <div className="space-y-8">
@@ -55,7 +55,7 @@ export default async function CreditsPage() {
           <p className="text-sm text-muted leading-relaxed">Strumm is designed with a focus on editorial aesthetics, dark-first interfaces, and music-centric typography. Special thanks to the open source design community for inspiration and tools.</p>
         </section>
       </div>
-    </div>
+    </main>
     </>
   );
 }

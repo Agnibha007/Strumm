@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function MaintenancePage() {
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center px-6">
-      <div className="reform-panel text-center max-w-lg mx-auto space-y-6 p-8 sm:p-10 soft-enter relative overflow-hidden">
+      <main className="reform-panel text-center max-w-lg mx-auto space-y-6 p-8 sm:p-10 soft-enter relative overflow-hidden">
         <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-accent/15 blur-3xl" />
         <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-accent/15 border-2 border-accent/30 mb-2 box-glow">
           <svg className="w-10 h-10 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -36,7 +36,7 @@ export default function MaintenancePage() {
             Status Updates
           </Link>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

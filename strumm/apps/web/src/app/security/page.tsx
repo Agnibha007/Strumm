@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 import JsonLd from "web/components/JsonLd";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: "Security",
@@ -54,7 +54,7 @@ export default async function SecurityPage() {
         }}
       />
 
-    <div className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
+    <main className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
       <span className="reform-chip mb-3">Trust</span>
       <h1 className="text-4xl font-editorial text-text font-bold tracking-tight mb-2">Security</h1>
       <p className="text-sm text-muted mb-8">How Strumm protects your data and our security practices.</p>
@@ -77,7 +77,7 @@ export default async function SecurityPage() {
           <p className="text-sm text-muted leading-relaxed">We regularly update our dependencies to patch known vulnerabilities. The project uses automated dependency scanning via GitHub Dependabot. Key security-sensitive packages include: PyJWT, cryptography, passlib, bcrypt, and httpx.</p>
         </section>
       </div>
-    </div>
+    </main>
     </>
   );
 }

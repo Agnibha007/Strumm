@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: "Report a Bug",
@@ -28,7 +28,7 @@ export default async function ReportBugPage() {
         { name: "Home", href: "/" },
         { name: "Report a Bug", href: "/report-bug" },
       ]} />
-    <div className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
+    <main className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
       <span className="reform-chip mb-3">Support</span>
       <h1 className="text-4xl font-editorial text-text font-bold tracking-tight mb-2">Report a Bug</h1>
       <p className="text-sm text-muted mb-8">Found something broken? Let us know so we can fix it.</p>
@@ -49,7 +49,7 @@ export default async function ReportBugPage() {
         </div>
         <p className="text-xs text-muted leading-relaxed">For security vulnerabilities, please use our <Link href="/security" className="text-primary hover:underline">Security page</Link> instead.</p>
       </div>
-    </div>
+    </main>
     </>
   );
 }

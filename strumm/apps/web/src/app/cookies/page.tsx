@@ -18,7 +18,7 @@ export default async function CookiesPage() {
         { name: "Home", href: "/" },
         { name: "Cookie Policy", href: "/cookies" },
       ]} />
-    <div className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
+    <main className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
       <div className="mb-10">
         <span className="reform-chip mb-3">Legal</span>
         <h1 className="text-4xl font-editorial text-text font-bold tracking-tight">Cookie Policy</h1>
@@ -104,7 +104,7 @@ export default async function CookiesPage() {
         <span className="mx-3 text-muted">·</span>
         <Link href="/dmca" className="text-sm text-primary hover:underline">DMCA Policy</Link>
       </div>
-    </div>
+    </main>
     </>
   );
 }

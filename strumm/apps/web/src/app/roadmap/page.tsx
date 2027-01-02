@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 import JsonLd from "web/components/JsonLd";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: "Roadmap",
@@ -54,7 +54,7 @@ export default async function RoadmapPage() {
         }}
       />
 
-    <div className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
+    <main className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
       <span className="reform-chip mb-3">Future</span>
       <h1 className="text-4xl font-editorial text-text font-bold tracking-tight mb-2">Roadmap</h1>
       <p className="text-sm text-muted mb-8">What we are building next for Strumm.</p>
@@ -74,7 +74,7 @@ export default async function RoadmapPage() {
           </div>
         ))}
       </div>
-    </div>
+    </main>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: "Open Source Licenses",
@@ -48,7 +48,7 @@ export default async function LicensesPage() {
         { name: "Home", href: "/" },
         { name: "Open Source Licenses", href: "/licenses" },
       ]} />
-    <div className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
+    <main className="max-w-3xl py-12 px-4 md:px-0 soft-enter">
       <span className="reform-chip mb-3">Legal</span>
       <h1 className="text-4xl font-editorial text-text font-bold tracking-tight mb-2">Open Source Licenses</h1>
       <p className="text-sm text-muted mb-8">Strumm is built on open source software. We thank these projects and their maintainers.</p>
@@ -66,7 +66,7 @@ export default async function LicensesPage() {
           </div>
         ))}
       </div>
-    </div>
+    </main>
     </>
   );
 }

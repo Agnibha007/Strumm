@@ -3,7 +3,7 @@ import BreadcrumbJsonLd from "web/components/BreadcrumbJsonLd";
 import StatusClient from "./StatusClient";
 import JsonLd from "web/components/JsonLd";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === "production" ? "https://www.strumm.me" : "http://localhost:3000");
 
 export const metadata: Metadata = {
   title: "Status",
