@@ -140,7 +140,11 @@ async def test_search_server_degrades_when_ytmusic_fails(monkeypatch):
     def boom(q, filter):
         raise RuntimeError("bot-blocked")
 
+    async def _no_canonical(*args, **kwargs):
+        return []
+
     monkeypatch.setattr("app.services.ytmusic.search_ytmusic_safe", boom)
+    monkeypatch.setattr("app.services.music_resolver.search_music_with_playback", _no_canonical)
     monkeypatch.setattr("app.services.ytfallback.search_fallback", lambda q, limit=10: [])
     payload = await youtube._search_server("rick", "song")
     assert payload == {"items": [], "nextpage": ""}
